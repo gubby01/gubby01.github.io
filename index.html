@@ -108,7 +108,6 @@
     }
     .activity i { font-size: 1.15rem; color: #a855f7; }
 
-    /* Nút bấm phát nhạc gọn gàng */
     .music-bar {
       background: rgba(10, 10, 14, 0.7);
       border: 1px solid rgba(168, 85, 247, 0.25);
@@ -155,8 +154,6 @@
       transform: translateY(-3px);
       color: #fff;
     }
-
-    #yt-player-wrap { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
   </style>
 </head>
 <body>
@@ -165,7 +162,8 @@
     <span>[ click to enter ]</span>
   </div>
 
-  <div id="yt-player-wrap"><div id="yt-player"></div></div>
+  <!-- Đổi palace.mp3 thành tên file nhạc mày up lên repo -->
+  <audio id="bgm" src="./palace.mp3" loop preload="auto"></audio>
 
   <div class="card">
     <div class="views" title="Lượt xem trang">
@@ -217,30 +215,9 @@
     </div>
   </div>
 
-  <script src="https://www.youtube.com/iframe_api"></script>
   <script>
-    let ytPlayer = null;
-    let isPlaying = false;
-
-    function onYouTubeIframeAPIReady() {
-      ytPlayer = new YT.Player('yt-player', {
-        height: '1',
-        width: '1',
-        videoId: 'DtgH5xZPg1o',
-        playerVars: { loop: 1, playlist: 'DtgH5xZPg1o' },
-        events: {
-          onStateChange: (e) => {
-            if (e.data === YT.PlayerState.PLAYING) {
-              isPlaying = true;
-              setPlayUI(true);
-            } else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) {
-              isPlaying = false;
-              setPlayUI(false);
-            }
-          }
-        }
-      });
-    }
+    const bgm = document.getElementById('bgm');
+    bgm.volume = 0.5;
 
     function setPlayUI(playing) {
       const icon = document.getElementById('play-icon');
@@ -250,19 +227,19 @@
     }
 
     function toggleMusic() {
-      if (!ytPlayer || typeof ytPlayer.playVideo !== 'function') return;
-      if (isPlaying) {
-        ytPlayer.pauseVideo();
+      if (bgm.paused) {
+        bgm.play().then(() => setPlayUI(true)).catch(() => {});
       } else {
-        ytPlayer.playVideo();
+        bgm.pause();
+        setPlayUI(false);
       }
     }
 
     function enterSite() {
       document.getElementById('overlay').classList.add('hidden');
+      bgm.play().then(() => setPlayUI(true)).catch(() => {});
     }
 
-    // 1. Đếm lượt xem trang
     fetch('https://api.counterapi.dev/v1/gubby01-github-io/visits/up')
       .then(res => res.json())
       .then(data => {
@@ -272,7 +249,6 @@
         document.getElementById('view-count').textContent = '1';
       });
 
-    // 2. Hiệu ứng gõ chữ
     const lines = [
       "I use Arch btw 🐧",
       "Playing around with Metasploit & Wireshark.",
@@ -293,7 +269,6 @@
     }
     typeLoop();
 
-    // 3. Kéo trạng thái Discord & Spotify real-time
     const DISCORD_ID = "1506249037853102121";
     async function fetchDiscord() {
       try {
