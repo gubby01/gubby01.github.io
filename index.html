@@ -356,10 +356,9 @@
         <div class="disc-wrap">
           <div class="disc-main">
             <div class="vinyl" id="vinyl" onclick="toggleControls()" title="Bấm để mở/ẩn điều khiển">
-              <!-- Up ảnh bìa tên cover.png lên repo (hoặc dùng ảnh tạm bên dưới) -->
               <img
                 class="vinyl-cover"
-                src="./cover.png"
+                src="./cover.jpg"
                 alt="cover"
                 onerror="this.src='https://i.ytimg.com/vi/DtgH5xZPg1o/hqdefault.jpg'"
               />
@@ -460,7 +459,6 @@
     bgm.addEventListener('play', syncPlayState);
     bgm.addEventListener('pause', syncPlayState);
 
-    // Gõ lệnh Zsh
     const cmds = [
       "fastfetch && htop",
       "cat ~/.config/zsh/.zshrc",
@@ -481,13 +479,11 @@
     }
     typeCmd();
 
-    // Lượt xem
     fetch('https://api.counterapi.dev/v1/gubby01-github-io/visits/up')
       .then(r => r.json())
       .then(d => { document.getElementById('view-count').textContent = d.count || 1; })
       .catch(() => { document.getElementById('view-count').textContent = '1'; });
 
-    // Discord avatar & status dot qua Lanyard
     const DISCORD_ID = "1506249037853102121";
     async function syncDiscord() {
       try {
