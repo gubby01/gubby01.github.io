@@ -17,11 +17,10 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      overflow: hidden;
+      padding: 20px 0;
       background-image: radial-gradient(circle at 50% 0%, #1a1226 0%, #070709 70%);
     }
 
-    /* Màn hình Click to enter */
     #overlay {
       position: fixed; inset: 0;
       background: #050507;
@@ -36,73 +35,95 @@
     }
     @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
 
-    /* Card chính */
     .card {
       width: 92%; max-width: 430px;
-      background: rgba(18, 18, 24, 0.65);
+      background: rgba(18, 18, 24, 0.72);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 20px;
-      padding: 28px 24px;
+      padding: 26px 22px;
       text-align: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
       position: relative;
     }
 
-    .avatar-wrap { position: relative; width: 96px; height: 96px; margin: 0 auto 14px; }
+    .views {
+      position: absolute; top: 16px; left: 18px;
+      font-size: 0.72rem; color: #a1a1aa;
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 4px 10px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .views i { color: #a855f7; font-size: 0.7rem; }
+
+    .avatar-wrap { position: relative; width: 92px; height: 92px; margin: 12px auto; }
     .avatar {
       width: 100%; height: 100%; border-radius: 50%;
       object-fit: cover; border: 2px solid #7e22ce;
-      box-shadow: 0 0 20px rgba(126, 34, 206, 0.4);
+      box-shadow: 0 0 20px rgba(126, 34, 206, 0.45);
     }
     .status-dot {
-      position: absolute; bottom: 4px; right: 4px;
+      position: absolute; bottom: 3px; right: 3px;
       width: 16px; height: 16px; border-radius: 50%;
       background: #71717a; border: 3px solid #121218;
     }
 
-    h1 { font-size: 1.4rem; font-weight: 700; color: #fff; }
-    .sub { font-size: 0.8rem; color: #a1a1aa; margin-top: 4px; }
+    h1 { font-size: 1.35rem; font-weight: 700; color: #fff; }
+    .sub { font-size: 0.78rem; color: #a1a1aa; margin-top: 3px; }
     .love {
       display: inline-block; margin-top: 10px;
       padding: 4px 12px; border-radius: 999px;
-      background: rgba(168, 85, 247, 0.12);
-      border: 1px solid rgba(168, 85, 247, 0.3);
-      color: #d8b4fe; font-size: 0.78rem; text-decoration: none;
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(168, 85, 247, 0.32);
+      color: #d8b4fe; font-size: 0.76rem; text-decoration: none;
       transition: 0.2s;
     }
-    .love:hover { background: rgba(168, 85, 247, 0.25); transform: scale(1.03); }
+    .love:hover { background: rgba(168, 85, 247, 0.28); }
 
     .typing {
-      min-height: 22px; margin: 14px 0;
-      font-size: 0.82rem; color: #94a3b8;
+      min-height: 20px; margin: 12px 0;
+      font-size: 0.8rem; color: #94a3b8;
     }
 
     .badges {
       display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
     .badge {
-      font-size: 0.7rem; padding: 4px 9px; border-radius: 8px;
+      font-size: 0.68rem; padding: 4px 9px; border-radius: 8px;
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid rgba(255, 255, 255, 0.08);
       color: #cbd5e1;
     }
 
-    /* Widget Discord / Spotify */
     .activity {
-      background: rgba(10, 10, 14, 0.6);
+      background: rgba(10, 10, 14, 0.65);
       border: 1px solid rgba(255, 255, 255, 0.06);
       border-radius: 12px; padding: 10px 12px;
-      margin-bottom: 18px; font-size: 0.75rem;
+      margin-bottom: 12px; font-size: 0.74rem;
       color: #a1a1aa; text-align: left;
       display: flex; align-items: center; gap: 10px;
     }
-    .activity i { font-size: 1.2rem; color: #a855f7; }
+    .activity i { font-size: 1.15rem; color: #a855f7; }
 
-    /* Social links */
-    .socials { display: flex; justify-content: center; gap: 14px; }
+    .track-box {
+      background: rgba(10, 10, 14, 0.65);
+      border: 1px solid rgba(168, 85, 247, 0.22);
+      border-radius: 12px; padding: 10px 12px;
+      margin-bottom: 16px; text-align: left;
+    }
+    .track-top {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.74rem; color: #e4e4e7; margin-bottom: 8px;
+    }
+    .track-top a { color: #c084fc; text-decoration: none; font-size: 0.7rem; }
+    .yt-frame {
+      width: 100%; height: 80px; border-radius: 8px; border: none;
+    }
+
+    .socials { display: flex; justify-content: center; gap: 12px; }
     .socials a {
       width: 42px; height: 42px; border-radius: 12px;
       background: rgba(255, 255, 255, 0.04);
@@ -112,7 +133,7 @@
       transition: 0.25s;
     }
     .socials a:hover {
-      background: rgba(168, 85, 247, 0.2);
+      background: rgba(168, 85, 247, 0.22);
       border-color: #a855f7;
       transform: translateY(-3px);
       color: #fff;
@@ -121,21 +142,19 @@
 </head>
 <body>
 
-  <!-- Màn hình mở đầu -->
   <div id="overlay" onclick="enterSite()">
     <span>[ click to enter ]</span>
   </div>
 
-  <!-- Nhạc nền (có thể đổi link mp3 khác tùy ý) -->
-  <audio id="bgm" loop>
-    <source src="https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3" type="audio/mpeg">
-  </audio>
-
   <div class="card">
+    <div class="views" title="Lượt xem trang">
+      <i class="fa-solid fa-eye"></i>
+      <span id="view-count">...</span>
+    </div>
+
     <div class="avatar-wrap">
-      <!-- Đổi link ảnh avatar của mày vào src bên dưới -->
       <img id="avatar" class="avatar" src="https://github.com/gubby01.png" alt="gub" />
-      <div id="status-dot" class="status-dot" title="Status"></div>
+      <div id="status-dot" class="status-dot" title="Discord Status"></div>
     </div>
 
     <h1>gub</h1>
@@ -156,31 +175,50 @@
 
     <div class="activity" id="activity">
       <i class="fa-brands fa-discord"></i>
-      <div id="activity-text">Chilling in the void...</div>
+      <div id="activity-text">Đang kết nối Discord...</div>
+    </div>
+
+    <div class="track-box">
+      <div class="track-top">
+        <span><i class="fa-solid fa-music" style="color:#a855f7"></i> <b>Palace (Slowed + Reverb)</b> - ADTurnUp</span>
+        <a href="https://youtube.com/watch?v=DtgH5xZPg1o&si=QgENmQmzelPlHBxy" target="_blank">YouTube ↗</a>
+      </div>
+      <iframe
+        class="yt-frame"
+        src="https://www.youtube.com/embed/DtgH5xZPg1o"
+        allow="autoplay; encrypted-media"
+        allowfullscreen>
+      </iframe>
     </div>
 
     <div class="socials">
-      <a href="https://github.com/gubby01" target="_blank" title="GitHub"><i class="fa-brands fa-github"></i></a>
-      <a href="https://open.spotify.com" target="_blank" title="Spotify"><i class="fa-brands fa-spotify"></i></a>
-      <a href="https://youtube.com" target="_blank" title="YouTube"><i class="fa-brands fa-youtube"></i></a>
-      <a href="https://roblox.com" target="_blank" title="Roblox"><i class="fa-solid fa-gamepad"></i></a>
+      <a href="https://discord.gg/93wrVgGk" target="_blank" title="Discord"><i class="fa-brands fa-discord"></i></a>
+      <a href="https://www.facebook.com/share/19e21XrTYg/" target="_blank" title="Facebook"><i class="fa-brands fa-facebook"></i></a>
+      <a href="https://www.tiktok.com/@lunyy_.gub?_r=1&_t=ZS-9Bym1zXPiZY" target="_blank" title="TikTok"><i class="fa-brands fa-tiktok"></i></a>
+      <a href="https://www.roblox.com/share?code=ec265bcaf6e8dc4aa42b7c685daa7f42&type=Profile&source=ProfileShare&stamp=1796491439614" target="_blank" title="Roblox"><i class="fa-solid fa-gamepad"></i></a>
     </div>
   </div>
 
   <script>
-    // 1. Click để vào & bật nhạc
     function enterSite() {
       document.getElementById('overlay').classList.add('hidden');
-      const audio = document.getElementById('bgm');
-      audio.volume = 0.35;
-      audio.play().catch(() => {});
     }
+
+    // 1. Đếm lượt xem trang
+    fetch('https://api.counterapi.dev/v1/gubby01-github-io/visits/up')
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById('view-count').textContent = data.count || 1;
+      })
+      .catch(() => {
+        document.getElementById('view-count').textContent = '1';
+      });
 
     // 2. Hiệu ứng gõ chữ
     const lines = [
       "I use Arch btw 🐧",
       "Playing around with Metasploit & Wireshark.",
-      "Fav track: Ice - Zertal",
+      "Fav track: Palace (Slowed + Reverb) - ADTurnUp",
       "Building GubOS & Python bots..."
     ];
     let i = 0, j = 0, del = false;
@@ -197,24 +235,27 @@
     }
     typeLoop();
 
-    // 3. Kéo trạng thái Discord & Spotify real-time (Thay USER_ID_CUA_MAY vào)
-    const DISCORD_ID = "THAY_USER_ID_DISCORD_CUA_MAY_VAO_DAY";
+    // 3. Kéo trạng thái Discord & Spotify real-time cho ID của Bi
+    const DISCORD_ID = "1506249037853102121";
     async function fetchDiscord() {
-      if (DISCORD_ID.includes("THAY_")) return;
       try {
         const res = await fetch(`https://api.lanyard.rest/v1/users/${DISCORD_ID}`);
         const { data } = await res.json();
         const colors = { online: "#22c55e", idle: "#eab308", dnd: "#ef4444", offline: "#71717a" };
         document.getElementById('status-dot').style.background = colors[data.discord_status] || "#71717a";
-        if (data.discord_user.avatar) {
+        if (data.discord_user && data.discord_user.avatar) {
           document.getElementById('avatar').src = `https://cdn.discordapp.com/avatars/${DISCORD_ID}/${data.discord_user.avatar}.png?size=256`;
         }
         if (data.listening_to_spotify) {
-          document.getElementById('activity-text').innerHTML = `Listening to <b>${data.spotify.song}</b> - ${data.spotify.artist}`;
-        } else if (data.activities.length > 0) {
-          document.getElementById('activity-text').innerHTML = `Playing <b>${data.activities[0].name}</b>`;
+          document.getElementById('activity-text').innerHTML = `Spotify: <b>${data.spotify.song}</b> - ${data.spotify.artist}`;
+        } else if (data.activities && data.activities.length > 0) {
+          document.getElementById('activity-text').innerHTML = `Discord: <b>${data.activities[0].name}</b>`;
+        } else {
+          document.getElementById('activity-text').innerHTML = `Discord: <b>${data.discord_status}</b>`;
         }
-      } catch (e) {}
+      } catch (e) {
+        document.getElementById('activity-text').textContent = "Chưa vào server Lanyard (discord.gg/lanyard)";
+      }
     }
     fetchDiscord();
     setInterval(fetchDiscord, 15000);
