@@ -3,295 +3,505 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>gub | bi</title>
+  <title>gub@arch: ~/bio</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'JetBrains Mono', monospace; }
 
     body {
-      background: #070709;
-      color: #e4e4e7;
+      background: #09090b;
+      color: #d4d4d8;
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      align-items: center;
-      padding: 20px 0;
-      background-image: radial-gradient(circle at 50% 0%, #1a1226 0%, #070709 70%);
+      align-items: flex-start;
+      padding: 24px 14px 40px;
     }
 
+    /* Overlay click to enter */
     #overlay {
       position: fixed; inset: 0;
-      background: #050507;
+      background: #09090b;
       display: flex; justify-content: center; align-items: center;
       z-index: 999; cursor: pointer;
-      transition: opacity 0.6s ease, visibility 0.6s ease;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
     }
     #overlay.hidden { opacity: 0; visibility: hidden; }
-    #overlay span {
-      color: #a1a1aa; font-size: 1rem; letter-spacing: 2px;
-      animation: pulse 1.8s infinite;
+    .overlay-prompt { color: #a1a1aa; font-size: 0.92rem; }
+    .block-cursor {
+      display: inline-block;
+      width: 9px; height: 1.05em;
+      background: #e4e4e7;
+      vertical-align: -0.14em;
+      margin-left: 4px;
+      animation: blink 1s steps(1, end) infinite;
     }
-    @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 
-    .card {
-      width: 92%; max-width: 430px;
-      background: rgba(18, 18, 24, 0.72);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 20px;
-      padding: 26px 22px;
-      text-align: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
-      position: relative;
-    }
-
-    .views {
-      position: absolute; top: 16px; left: 18px;
-      font-size: 0.72rem; color: #a1a1aa;
-      display: flex; align-items: center; gap: 6px;
-      background: rgba(255, 255, 255, 0.04);
-      padding: 4px 10px; border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .views i { color: #a855f7; font-size: 0.7rem; }
-
-    .avatar-wrap { position: relative; width: 92px; height: 92px; margin: 12px auto; }
-    .avatar {
-      width: 100%; height: 100%; border-radius: 50%;
-      object-fit: cover; border: 2px solid #7e22ce;
-      box-shadow: 0 0 20px rgba(126, 34, 206, 0.45);
-    }
-    .status-dot {
-      position: absolute; bottom: 3px; right: 3px;
-      width: 16px; height: 16px; border-radius: 50%;
-      background: #71717a; border: 3px solid #121218;
+    .term-shell {
+      width: 100%;
+      max-width: 540px;
+      background: #0c0c0f;
+      border: 1px solid #27272a;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
     }
 
-    h1 { font-size: 1.35rem; font-weight: 700; color: #fff; }
-    .sub { font-size: 0.78rem; color: #a1a1aa; margin-top: 3px; }
-    .love {
-      display: inline-block; margin-top: 10px;
-      padding: 4px 12px; border-radius: 999px;
-      background: rgba(168, 85, 247, 0.14);
-      border: 1px solid rgba(168, 85, 247, 0.32);
-      color: #d8b4fe; font-size: 0.76rem; text-decoration: none;
-      transition: 0.2s;
-    }
-    .love:hover { background: rgba(168, 85, 247, 0.28); }
-
-    .typing {
-      min-height: 20px; margin: 12px 0;
-      font-size: 0.8rem; color: #94a3b8;
-    }
-
-    .badges {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
-      margin-bottom: 14px;
-    }
-    .badge {
-      font-size: 0.68rem; padding: 4px 9px; border-radius: 8px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      color: #cbd5e1;
-    }
-
-    .activity {
-      background: rgba(10, 10, 14, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      border-radius: 12px; padding: 10px 12px;
-      margin-bottom: 12px; font-size: 0.74rem;
-      color: #a1a1aa; text-align: left;
-      display: flex; align-items: center; gap: 10px;
-    }
-    .activity i { font-size: 1.15rem; color: #a855f7; }
-
-    .music-bar {
-      background: rgba(10, 10, 14, 0.7);
-      border: 1px solid rgba(168, 85, 247, 0.25);
-      border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 16px;
+    /* Titlebar kiểu desktop */
+    .term-bar {
+      background: #141418;
+      border-bottom: 1px solid #27272a;
+      padding: 9px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      font-size: 0.74rem;
+      color: #a1a1aa;
+    }
+    .dots { display: flex; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #3f3f46; }
+    .dot.r { background: #ef4444; }
+    .dot.y { background: #eab308; }
+    .dot.g { background: #22c55e; }
+
+    .term-body { padding: 16px; font-size: 0.8rem; line-height: 1.55; }
+
+    /* Zsh prompt */
+    .zsh-line { margin-bottom: 12px; color: #e4e4e7; word-break: break-word; }
+    .p-user { color: #c084fc; font-weight: 600; }
+    .p-at { color: #71717a; }
+    .p-host { color: #38bdf8; font-weight: 600; }
+    .p-dir { color: #a78bfa; }
+    .p-sym { color: #22c55e; font-weight: 700; margin: 0 4px; }
+    .p-cmd { color: #f4f4f5; }
+
+    .section-box {
+      border: 1px solid #1f1f24;
+      background: #101014;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    /* Fastfetch layout */
+    .ff-grid {
+      display: grid;
+      grid-template-columns: 84px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+    .av-box { position: relative; width: 80px; height: 80px; margin: 0 auto; }
+    .av-img {
+      width: 80px; height: 80px; border-radius: 8px;
+      object-fit: cover; border: 1px solid #3f3f46;
+    }
+    .av-decor {
+      position: absolute; inset: -6px;
+      width: calc(100% + 12px); height: calc(100% + 12px);
+      object-fit: contain; pointer-events: none;
+    }
+    .st-dot {
+      position: absolute; bottom: -2px; right: -2px;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #71717a; border: 2px solid #101014;
+    }
+    .ff-info { font-size: 0.74rem; }
+    .ff-title { color: #c084fc; font-weight: 700; margin-bottom: 4px; }
+    .ff-row { display: flex; gap: 6px; }
+    .ff-k { color: #818cf8; min-width: 66px; }
+    .ff-v { color: #e4e4e7; }
+    .ff-v a { color: #d8b4fe; text-decoration: none; }
+    .ff-v a:hover { text-decoration: underline; }
+
+    /* htop bars */
+    .htop-hdr {
+      display: flex; justify-content: space-between;
+      font-size: 0.7rem; color: #a1a1aa; margin-bottom: 8px;
+    }
+    .meter { margin-bottom: 8px; }
+    .meter:last-child { margin-bottom: 0; }
+    .meter-top {
+      display: flex; justify-content: space-between;
+      font-size: 0.7rem; margin-bottom: 3px;
+    }
+    .meter-label { color: #38bdf8; }
+    .meter-val { color: #a1a1aa; }
+    .bar-track {
+      height: 10px; background: #18181d;
+      border: 1px solid #27272a; border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e 0%, #a855f7 75%, #ef4444 100%);
+    }
+
+    /* Desktop-style tab bar cho social */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      background: #141419;
+      border: 1px solid #27272a;
+      border-bottom: 2px solid #3f3f46;
+      border-radius: 6px;
+      padding: 8px 6px;
+      color: #e4e4e7;
+      text-decoration: none;
+      font-size: 0.72rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: 0.18s;
+    }
+    .tab-btn:hover {
+      background: #1c1c24;
+      border-color: #a855f7;
+      border-bottom-color: #c084fc;
+      transform: translateY(-2px);
+    }
+
+    /* Đĩa nhạc + điều khiển ẩn/hiện */
+    .disc-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
       gap: 10px;
     }
-    .music-info {
-      text-align: left;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
+    .disc-main {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
-    .music-title { font-size: 0.78rem; font-weight: 600; color: #f4f4f5; }
-    .music-artist { font-size: 0.68rem; color: #a1a1aa; }
-    .play-btn {
-      width: 38px; height: 38px; flex-shrink: 0;
+    .vinyl {
+      width: 66px; height: 66px;
       border-radius: 50%;
-      border: 1px solid rgba(168, 85, 247, 0.5);
-      background: rgba(168, 85, 247, 0.18);
-      color: #fff;
+      background: #18181b;
+      border: 2px solid #3f3f46;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      transition: 0.2s;
+      flex-shrink: 0;
+      box-shadow: 0 0 18px rgba(0, 0, 0, 0.7);
+      transition: transform 0.2s, border-color 0.2s;
     }
-    .play-btn:hover { background: rgba(168, 85, 247, 0.35); transform: scale(1.05); }
+    .vinyl:hover { border-color: #c084fc; transform: scale(1.04); }
+    .vinyl.spinning { animation: spin 5s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-    .socials { display: flex; justify-content: center; gap: 12px; }
-    .socials a {
-      width: 42px; height: 42px; border-radius: 12px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      display: flex; justify-content: center; align-items: center;
-      color: #e4e4e7; font-size: 1.1rem; text-decoration: none;
-      transition: 0.25s;
+    .vinyl-cover {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #27272a;
+      border: 1px solid #52525b;
     }
-    .socials a:hover {
-      background: rgba(168, 85, 247, 0.22);
-      border-color: #a855f7;
-      transform: translateY(-3px);
-      color: #fff;
+    .vinyl-hole {
+      position: absolute;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #09090b;
+      border: 1px solid #a1a1aa;
+    }
+
+    .track-meta { flex: 1; min-width: 0; cursor: pointer; }
+    .track-name { font-size: 0.78rem; font-weight: 600; color: #f4f4f5; }
+    .track-sub { font-size: 0.7rem; color: #a1a1aa; }
+    .track-hint { font-size: 0.66rem; color: #c084fc; margin-top: 2px; }
+
+    .controls-panel {
+      display: none;
+      width: 100%;
+      background: #0c0c0f;
+      border: 1px solid #27272a;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 4px;
+    }
+    .controls-panel.open { display: block; }
+    .ctrl-btns {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .ctrl-btn {
+      background: #18181f;
+      border: 1px solid #2e2e38;
+      color: #e4e4e7;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.74rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .ctrl-btn:hover { border-color: #a855f7; color: #fff; }
+    .seek-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.68rem;
+      color: #a1a1aa;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: #a855f7;
+      cursor: pointer;
     }
   </style>
 </head>
 <body>
 
   <div id="overlay" onclick="enterSite()">
-    <span>[ click to enter ]</span>
+    <div class="overlay-prompt">
+      <span class="p-user">gub</span><span class="p-at">@</span><span class="p-host">arch</span>
+      <span class="p-sym">❯</span> ./enter.sh<span class="block-cursor"></span>
+    </div>
   </div>
 
-  <!-- Đổi palace.mp3 thành tên file nhạc mày up lên repo -->
-  <audio id="bgm" src="./palace.mp3" loop preload="auto"></audio>
+  <!-- File nhạc up lên repo với tên palace.mp3 -->
+  <audio id="bgm" src="./palace.mp3" loop preload="metadata"></audio>
 
-  <div class="card">
-    <div class="views" title="Lượt xem trang">
-      <i class="fa-solid fa-eye"></i>
-      <span id="view-count">...</span>
-    </div>
-
-    <div class="avatar-wrap">
-      <img id="avatar" class="avatar" src="https://github.com/gubby01.png" alt="gub" />
-      <div id="status-dot" class="status-dot" title="Discord Status"></div>
-    </div>
-
-    <h1>gub</h1>
-    <div class="sub">@gub_.1 • Dĩ An, VN</div>
-
-    <a class="love" href="https://zyo.lol/KhanhLuny" target="_blank">
-      ★ My Love is Luny (≧▽≦)
-    </a>
-
-    <div class="typing" id="typing"></div>
-
-    <div class="badges">
-      <span class="badge">🐧 I use Arch btw</span>
-      <span class="badge">🛡️ CyberSec</span>
-      <span class="badge">⚙️ GubOS Dev</span>
-      <span class="badge">👑 ROOT Founder</span>
-    </div>
-
-    <div class="activity" id="activity">
-      <i class="fa-brands fa-discord"></i>
-      <div id="activity-text">Đang kết nối Discord...</div>
-    </div>
-
-    <div class="music-bar">
-      <div class="music-info">
-        <div class="music-title">Palace (Slowed + Reverb)</div>
-        <div class="music-artist">ADTurnUp • <span id="music-state">Sẵn sàng</span></div>
+  <div class="term-shell">
+    <div class="term-bar">
+      <div class="dots">
+        <span class="dot r"></span>
+        <span class="dot y"></span>
+        <span class="dot g"></span>
       </div>
-      <button class="play-btn" id="play-btn" onclick="toggleMusic()" title="Phát / Tạm dừng">
-        <i class="fa-solid fa-play" id="play-icon"></i>
-      </button>
+      <span>zsh — gub@arch</span>
+      <span><i class="fa-solid fa-eye"></i> <span id="view-count">...</span></span>
     </div>
 
-    <div class="socials">
-      <a href="https://discord.gg/93wrVgGk" target="_blank" title="Discord"><i class="fa-brands fa-discord"></i></a>
-      <a href="https://www.facebook.com/share/19e21XrTYg/" target="_blank" title="Facebook"><i class="fa-brands fa-facebook"></i></a>
-      <a href="https://www.tiktok.com/@lunyy_.gub?_r=1&_t=ZS-9Bym1zXPiZY" target="_blank" title="TikTok"><i class="fa-brands fa-tiktok"></i></a>
-      <a href="https://www.roblox.com/share?code=ec265bcaf6e8dc4aa42b7c685daa7f42&type=Profile&source=ProfileShare&stamp=1796491439614" target="_blank" title="Roblox"><i class="fa-solid fa-gamepad"></i></a>
+    <div class="term-body">
+      <!-- Zsh prompt + con trỏ ô vuông -->
+      <div class="zsh-line">
+        <span class="p-user">gub</span><span class="p-at">@</span><span class="p-host">arch</span>
+        <span class="p-dir">~/bio</span><span class="p-sym">❯</span>
+        <span class="p-cmd" id="typed-cmd"></span><span class="block-cursor"></span>
+      </div>
+
+      <!-- Fastfetch -->
+      <div class="section-box">
+        <div class="ff-grid">
+          <div class="av-box">
+            <img id="avatar" class="av-img" src="https://github.com/gubby01.png" alt="gub" />
+            <img class="av-decor" src="./avatar-decor.png" alt="" onerror="this.style.display='none'" />
+            <span id="status-dot" class="st-dot"></span>
+          </div>
+          <div class="ff-info">
+            <div class="ff-title">gub@archlinux</div>
+            <div class="ff-row"><span class="ff-k">os</span><span class="ff-v">Arch Linux / GubOS</span></div>
+            <div class="ff-row"><span class="ff-k">shell</span><span class="ff-v">zsh + hyprland</span></div>
+            <div class="ff-row"><span class="ff-k">sec</span><span class="ff-v">Metasploit, Wireshark</span></div>
+            <div class="ff-row"><span class="ff-k">love</span><span class="ff-v"><a href="https://zyo.lol/KhanhLuny" target="_blank">Luny (≧▽≦)</a></span></div>
+            <div class="ff-row"><span class="ff-k">loc</span><span class="ff-v">Dĩ An, VN</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- htop system bars -->
+      <div class="section-box">
+        <div class="htop-hdr">
+          <span>[htop — sys monitor]</span>
+          <span>load: 0.42 0.38 0.31</span>
+        </div>
+
+        <div class="meter">
+          <div class="meter-top">
+            <span class="meter-label">CPU [i3-6006U]</span>
+            <span class="meter-val">44%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width: 44%;"></div></div>
+        </div>
+
+        <div class="meter">
+          <div class="meter-top">
+            <span class="meter-label">MEM [8.0 GiB]</span>
+            <span class="meter-val">58% (4.6G/8.0G)</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width: 58%;"></div></div>
+        </div>
+
+        <div class="meter">
+          <div class="meter-top">
+            <span class="meter-label">DSK [/dev/nvme0n1]</span>
+            <span class="meter-val">67%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width: 67%;"></div></div>
+        </div>
+      </div>
+
+      <!-- Desktop tabs: Social -->
+      <div class="tab-bar">
+        <a class="tab-btn" href="https://discord.gg/93wrVgGk" target="_blank"><i class="fa-brands fa-discord"></i>discord</a>
+        <a class="tab-btn" href="https://www.facebook.com/share/19e21XrTYg/" target="_blank"><i class="fa-brands fa-facebook"></i>fb</a>
+        <a class="tab-btn" href="https://www.tiktok.com/@lunyy_.gub?_r=1&_t=ZS-9Bym1zXPiZY" target="_blank"><i class="fa-brands fa-tiktok"></i>tiktok</a>
+        <a class="tab-btn" href="https://www.roblox.com/share?code=ec265bcaf6e8dc4aa42b7c685daa7f42&type=Profile&source=ProfileShare&stamp=1796491439614" target="_blank"><i class="fa-solid fa-gamepad"></i>roblox</a>
+      </div>
+
+      <!-- Đĩa nhạc: bấm vào đĩa hiện nút dừng/tua, bấm lại ẩn -->
+      <div class="section-box">
+        <div class="disc-wrap">
+          <div class="disc-main">
+            <div class="vinyl" id="vinyl" onclick="toggleControls()" title="Bấm để mở/ẩn điều khiển">
+              <!-- Up ảnh bìa tên cover.png lên repo (hoặc dùng ảnh tạm bên dưới) -->
+              <img
+                class="vinyl-cover"
+                src="./cover.png"
+                alt="cover"
+                onerror="this.src='https://i.ytimg.com/vi/DtgH5xZPg1o/hqdefault.jpg'"
+              />
+              <span class="vinyl-hole"></span>
+            </div>
+            <div class="track-meta" onclick="toggleControls()">
+              <div class="track-name">Palace (Slowed + Reverb)</div>
+              <div class="track-sub">ADTurnUp • <span id="p-status">Paused</span></div>
+              <div class="track-hint" id="ctrl-hint">[ bấm vào đĩa để mở/ẩn điều khiển ]</div>
+            </div>
+          </div>
+
+          <div class="controls-panel" id="controls-panel">
+            <div class="ctrl-btns">
+              <button class="ctrl-btn" onclick="seekRel(-10)" title="Tua lùi 10s"><i class="fa-solid fa-backward"></i> -10s</button>
+              <button class="ctrl-btn" onclick="togglePlay()" id="btn-play"><i class="fa-solid fa-play"></i> Phát</button>
+              <button class="ctrl-btn" onclick="seekRel(10)" title="Tua tới 10s">+10s <i class="fa-solid fa-forward"></i></button>
+            </div>
+            <div class="seek-row">
+              <span id="cur-time">0:00</span>
+              <input type="range" id="seek-bar" value="0" min="0" max="100" step="1" oninput="onSeek(this.value)" />
+              <span id="dur-time">0:00</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
   <script>
     const bgm = document.getElementById('bgm');
+    const vinyl = document.getElementById('vinyl');
+    const panel = document.getElementById('controls-panel');
+    const btnPlay = document.getElementById('btn-play');
+    const pStatus = document.getElementById('p-status');
+    const seekBar = document.getElementById('seek-bar');
+    const curTimeEl = document.getElementById('cur-time');
+    const durTimeEl = document.getElementById('dur-time');
     bgm.volume = 0.5;
-
-    function setPlayUI(playing) {
-      const icon = document.getElementById('play-icon');
-      const state = document.getElementById('music-state');
-      icon.className = playing ? 'fa-solid fa-pause' : 'fa-solid fa-play';
-      state.textContent = playing ? 'Đang phát' : 'Đã tạm dừng';
-    }
-
-    function toggleMusic() {
-      if (bgm.paused) {
-        bgm.play().then(() => setPlayUI(true)).catch(() => {});
-      } else {
-        bgm.pause();
-        setPlayUI(false);
-      }
-    }
 
     function enterSite() {
       document.getElementById('overlay').classList.add('hidden');
-      bgm.play().then(() => setPlayUI(true)).catch(() => {});
     }
 
-    fetch('https://api.counterapi.dev/v1/gubby01-github-io/visits/up')
-      .then(res => res.json())
-      .then(data => {
-        document.getElementById('view-count').textContent = data.count || 1;
-      })
-      .catch(() => {
-        document.getElementById('view-count').textContent = '1';
-      });
+    function toggleControls() {
+      panel.classList.toggle('open');
+      document.getElementById('ctrl-hint').textContent = panel.classList.contains('open')
+        ? '[ bấm lại vào đĩa để ẩn điều khiển ]'
+        : '[ bấm vào đĩa để mở/ẩn điều khiển ]';
+    }
 
-    const lines = [
-      "I use Arch btw 🐧",
-      "Playing around with Metasploit & Wireshark.",
-      "Fav track: Palace (Slowed + Reverb) - ADTurnUp",
-      "Building GubOS & Python bots..."
-    ];
-    let i = 0, j = 0, del = false;
-    function typeLoop() {
-      const cur = lines[i];
-      document.getElementById('typing').textContent = cur.substring(0, j);
-      if (!del && j < cur.length) { j++; setTimeout(typeLoop, 65); }
-      else if (del && j > 0) { j--; setTimeout(typeLoop, 35); }
-      else {
-        del = !del;
-        if (!del) i = (i + 1) % lines.length;
-        setTimeout(typeLoop, del ? 1400 : 300);
+    function syncPlayState() {
+      const playing = !bgm.paused;
+      vinyl.classList.toggle('spinning', playing);
+      btnPlay.innerHTML = playing
+        ? '<i class="fa-solid fa-pause"></i> Dừng'
+        : '<i class="fa-solid fa-play"></i> Phát';
+      pStatus.textContent = playing ? 'Playing' : 'Paused';
+    }
+
+    function togglePlay() {
+      if (bgm.paused) {
+        bgm.play().then(syncPlayState).catch(() => {});
+      } else {
+        bgm.pause();
+        syncPlayState();
       }
     }
-    typeLoop();
 
+    function seekRel(sec) {
+      if (!isFinite(bgm.duration)) return;
+      bgm.currentTime = Math.max(0, Math.min(bgm.duration, bgm.currentTime + sec));
+    }
+
+    function onSeek(val) {
+      if (!isFinite(bgm.duration)) return;
+      bgm.currentTime = (val / 100) * bgm.duration;
+    }
+
+    function fmtTime(s) {
+      if (!isFinite(s) || s < 0) return '0:00';
+      const m = Math.floor(s / 60);
+      const sec = Math.floor(s % 60);
+      return `${m}:${sec < 10 ? '0' : ''}${sec}`;
+    }
+
+    bgm.addEventListener('loadedmetadata', () => {
+      durTimeEl.textContent = fmtTime(bgm.duration);
+    });
+
+    bgm.addEventListener('timeupdate', () => {
+      curTimeEl.textContent = fmtTime(bgm.currentTime);
+      if (isFinite(bgm.duration) && bgm.duration > 0) {
+        seekBar.value = Math.floor((bgm.currentTime / bgm.duration) * 100);
+      }
+    });
+
+    bgm.addEventListener('play', syncPlayState);
+    bgm.addEventListener('pause', syncPlayState);
+
+    // Gõ lệnh Zsh
+    const cmds = [
+      "fastfetch && htop",
+      "cat ~/.config/zsh/.zshrc",
+      "nmap -sV target.local",
+      "echo 'love Luny <3'"
+    ];
+    let ci = 0, cj = 0, cdel = false;
+    function typeCmd() {
+      const target = cmds[ci];
+      document.getElementById('typed-cmd').textContent = target.slice(0, cj);
+      if (!cdel && cj < target.length) { cj++; setTimeout(typeCmd, 70); }
+      else if (cdel && cj > 0) { cj--; setTimeout(typeCmd, 35); }
+      else {
+        cdel = !cdel;
+        if (!cdel) ci = (ci + 1) % cmds.length;
+        setTimeout(typeCmd, cdel ? 1500 : 350);
+      }
+    }
+    typeCmd();
+
+    // Lượt xem
+    fetch('https://api.counterapi.dev/v1/gubby01-github-io/visits/up')
+      .then(r => r.json())
+      .then(d => { document.getElementById('view-count').textContent = d.count || 1; })
+      .catch(() => { document.getElementById('view-count').textContent = '1'; });
+
+    // Discord avatar & status dot qua Lanyard
     const DISCORD_ID = "1506249037853102121";
-    async function fetchDiscord() {
+    async function syncDiscord() {
       try {
-        const res = await fetch(`https://api.lanyard.rest/v1/users/${DISCORD_ID}`);
-        const { data } = await res.json();
+        const r = await fetch(`https://api.lanyard.rest/v1/users/${DISCORD_ID}`);
+        const { data } = await r.json();
         const colors = { online: "#22c55e", idle: "#eab308", dnd: "#ef4444", offline: "#71717a" };
         document.getElementById('status-dot').style.background = colors[data.discord_status] || "#71717a";
         if (data.discord_user && data.discord_user.avatar) {
           document.getElementById('avatar').src = `https://cdn.discordapp.com/avatars/${DISCORD_ID}/${data.discord_user.avatar}.png?size=256`;
         }
-        if (data.listening_to_spotify) {
-          document.getElementById('activity-text').innerHTML = `Spotify: <b>${data.spotify.song}</b> - ${data.spotify.artist}`;
-        } else if (data.activities && data.activities.length > 0) {
-          document.getElementById('activity-text').innerHTML = `Discord: <b>${data.activities[0].name}</b>`;
-        } else {
-          document.getElementById('activity-text').innerHTML = `Discord: <b>${data.discord_status}</b>`;
-        }
-      } catch (e) {
-        document.getElementById('activity-text').textContent = "Chưa vào server Lanyard (discord.gg/lanyard)";
-      }
+      } catch (e) {}
     }
-    fetchDiscord();
-    setInterval(fetchDiscord, 15000);
+    syncDiscord();
+    setInterval(syncDiscord, 15000);
   </script>
 </body>
 </html>
