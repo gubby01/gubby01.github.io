@@ -4,6 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>gub@arch [desktop-ws]</title>
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('view') === 'desktop') {
+        sessionStorage.setItem('gub_force_ui', 'desktop');
+      } else if (params.get('view') === 'auto') {
+        sessionStorage.removeItem('gub_force_ui');
+      }
+      if (sessionStorage.getItem('gub_force_ui') !== 'desktop' && window.innerWidth < 820) {
+        window.location.replace('./index.html');
+      }
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet" />
@@ -52,7 +65,6 @@
       overflow: hidden;
     }
 
-    /* Top bar kiểu Waybar / Tiling Bar */
     .top-bar {
       display: flex;
       justify-content: space-between;
@@ -66,12 +78,15 @@
     }
     .ws-pills { display: flex; gap: 6px; align-items: center; }
     .ws-pill {
-      padding: 3px 9px;
-      border: 1px solid var(--line);
+      background: #000000;
+      padding: 4px 10px;
+      border: 1px solid var(--line-hi);
       border-radius: 4px;
       color: var(--mid);
       font-size: 0.7rem;
+      cursor: pointer;
     }
+    .ws-pill:hover { color: #ffffff; border-color: #ffffff; }
     .ws-pill.active {
       background: #ffffff;
       color: #000000;
@@ -79,7 +94,7 @@
       font-weight: 700;
     }
     .link-pill {
-      padding: 3px 9px;
+      padding: 4px 10px;
       border: 1px solid var(--line-hi);
       border-radius: 4px;
       color: var(--fg);
@@ -99,7 +114,6 @@
     }
     @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 
-    /* Bố cục ngang 2 cột chính */
     .split-main {
       display: grid;
       grid-template-columns: 1.05fr 1.25fr;
@@ -160,7 +174,6 @@
       border-radius: 6px;
       object-fit: cover;
       border: 1px solid var(--line-hi);
-      filter: grayscale(100%);
     }
     .av-decor {
       position: absolute;
@@ -177,7 +190,7 @@
       width: 12px;
       height: 12px;
       border-radius: 50%;
-      background: #a1a1aa;
+      background: #22c55e;
       border: 2px solid #000000;
     }
     .ff-line { display: flex; gap: 10px; font-size: 0.75rem; line-height: 1.65; }
@@ -210,7 +223,6 @@
     }
     .soc-link:hover { background: #ffffff; color: #000000; }
 
-    /* Right column horizontal sub-tabs */
     .sub-tabs {
       display: flex;
       gap: 6px;
@@ -300,7 +312,6 @@
       font-size: 0.75rem;
     }
 
-    /* Bottom horizontal strip: Vinyl + 3-line lyrics */
     .bottom-strip {
       display: grid;
       grid-template-columns: 1.1fr 1fr;
@@ -334,11 +345,10 @@
     .vinyl.spin { animation: spinDisc 5s linear infinite; }
     @keyframes spinDisc { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     .vinyl-art {
-      width: 30px; height: 30px;
+      width: 32px; height: 32px;
       border-radius: 50%;
       object-fit: cover;
       border: 1px solid #71717a;
-      filter: grayscale(100%);
     }
     .vinyl-pin {
       position: absolute;
@@ -390,25 +400,24 @@
   <div class="ws-shell">
     <div class="top-bar">
       <div class="ws-pills">
-        <span class="ws-pill active">1: bio</span>
-        <span class="ws-pill">2: projects</span>
-        <span class="ws-pill">3: log</span>
-        <span class="ws-pill">4: cli</span>
+        <button class="ws-pill active" data-ws="bio" onclick="selectWorkspace('bio')">1: bio</button>
+        <button class="ws-pill" data-ws="projects" onclick="selectWorkspace('projects')">2: projects</button>
+        <button class="ws-pill" data-ws="history" onclick="selectWorkspace('history')">3: log</button>
+        <button class="ws-pill" data-ws="cli" onclick="selectWorkspace('cli')">4: cli</button>
       </div>
       <div style="color: var(--mid);">
         gub@arch — desktop split workspace • views: <span id="views">...</span>
       </div>
-      <a class="link-pill" href="./index.html"><i class="bi bi-phone"></i> Mobile UI</a>
+      <a class="link-pill" href="./index.html?view=mobile"><i class="bi bi-phone"></i> Mobile UI</a>
     </div>
 
     <div class="split-main">
-      <!-- Cột trái: Zsh + Fastfetch + htop + Social -->
       <div class="left-col">
         <div>
           <div class="zsh-line">
             <span class="z-bold">gub</span><span class="z-mid">@</span><span class="z-bold">arch</span>
             <span class="z-mid">~</span><span class="z-bold">❯</span>
-            <span>fastfetch && htop</span><span class="block-cursor"></span>
+            <span id="ws-cmd">fastfetch && htop</span><span class="block-cursor"></span>
           </div>
 
           <div class="card" style="margin-bottom: 12px;">
@@ -458,7 +467,6 @@
         </div>
       </div>
 
-      <!-- Cột phải: Sub-tabs (Projects / History / CLI) + Player & Lyrics ngang -->
       <div class="right-col">
         <div>
           <div class="sub-tabs">
@@ -562,32 +570,48 @@
 
   <script>
     const IMG_EXTS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
-    function resolveSmartImage(imgEl, baseName, fallbackUrl) {
+    function resolveSmartImage(imgEl, candidates, fallbackUrl) {
       let idx = 0;
       function tryNext() {
-        if (idx >= IMG_EXTS.length) {
+        if (idx >= candidates.length) {
           if (fallbackUrl) { imgEl.onerror = null; imgEl.src = fallbackUrl; imgEl.style.display = ''; }
           else { imgEl.style.display = 'none'; }
           return;
         }
-        const cand = `./${baseName}.${IMG_EXTS[idx++]}`;
+        const cand = candidates[idx++];
         imgEl.onload = () => { imgEl.style.display = ''; };
         imgEl.onerror = tryNext;
         imgEl.src = cand;
       }
       tryNext();
     }
-    resolveSmartImage(document.getElementById('av-decor'), 'avatar-decor', null);
+    resolveSmartImage(document.getElementById('av-decor'), IMG_EXTS.map(ext => `./avatar-decor.${ext}`), null);
 
     function openSub(name) {
       document.querySelectorAll('.sub-tab').forEach(b => b.classList.toggle('active', b.dataset.sub === name));
       document.querySelectorAll('.sub-pane').forEach(p => p.classList.toggle('active', p.id === `sub-${name}`));
     }
 
+    const wsCmdMap = {
+      bio: 'fastfetch && htop',
+      projects: 'ls -la ~/Projects',
+      history: 'git log --oneline -n 5',
+      cli: './gub-shell.sh'
+    };
+
+    function selectWorkspace(ws) {
+      document.querySelectorAll('.ws-pill').forEach(p => p.classList.toggle('active', p.dataset.ws === ws));
+      document.getElementById('ws-cmd').textContent = wsCmdMap[ws] || 'fastfetch && htop';
+      if (ws === 'projects' || ws === 'history' || ws === 'cli') {
+        openSub(ws);
+      }
+    }
+
     const playlist = [
       {
         title: 'Palace (Slowed + Reverb)', artist: 'ADTurnUp', tag: 'palace',
-        audio: './palace.mp3', coverBase: 'palace',
+        audio: './palace.mp3',
+        coverCandidates: [...IMG_EXTS.map(ext => `./palace.${ext}`), ...IMG_EXTS.map(ext => `./cover.${ext}`)],
         fallbackCover: 'https://i.ytimg.com/vi/DtgH5xZPg1o/hqdefault.jpg',
         lines: [
           'Slowed echoes inside a quiet room at midnight',
@@ -597,7 +621,8 @@
       },
       {
         title: 'worry', artist: 'worry', tag: 'worry',
-        audio: './worry.mp3', coverBase: 'worry',
+        audio: './worry.mp3',
+        coverCandidates: IMG_EXTS.map(ext => `./worry.${ext}`),
         fallbackCover: 'https://i.ytimg.com/vi/5qap5aO4i9A/hqdefault.jpg',
         lines: [
           'Why do we worry over things that never even happen',
@@ -607,7 +632,8 @@
       },
       {
         title: 'Earrings', artist: 'Malcolm Todd', tag: 'earrings',
-        audio: './earrings.mp3', coverBase: 'earrings',
+        audio: './earrings.mp3',
+        coverCandidates: IMG_EXTS.map(ext => `./earrings.${ext}`),
         fallbackCover: 'https://i.ytimg.com/vi/jfKfPfyJRdk/hqdefault.jpg',
         lines: [
           'Soft melodies catching every little detail',
@@ -617,7 +643,8 @@
       },
       {
         title: 'Ice', artist: 'ZERTAL', tag: 'ice',
-        audio: './ice.mp3', coverBase: 'ice',
+        audio: './ice.mp3',
+        coverCandidates: IMG_EXTS.map(ext => `./ice.${ext}`),
         fallbackCover: 'https://i.ytimg.com/vi/rUxyKA_-grg/hqdefault.jpg',
         lines: [
           'Cold calm cutting straight through the rush',
@@ -658,7 +685,7 @@
       const t = playlist[curTrack];
       audio.src = t.audio;
       document.getElementById('track-title').textContent = t.title;
-      resolveSmartImage(vinylArt, t.coverBase, t.fallbackCover);
+      resolveSmartImage(vinylArt, t.coverCandidates, t.fallbackCover);
       renderLyrics(0);
       renderPlaylist();
       updatePlayerUI();
@@ -745,8 +772,8 @@
       try {
         const r = await fetch(`https://api.lanyard.rest/v1/users/${DISCORD_ID}`);
         const { data } = await r.json();
-        const dotMap = { online: '#ffffff', idle: '#a1a1aa', dnd: '#71717a', offline: '#3f3f46' };
-        document.getElementById('discord-dot').style.background = dotMap[data.discord_status] || '#52525b';
+        const dotMap = { online: '#22c55e', idle: '#eab308', dnd: '#ef4444', offline: '#71717a' };
+        document.getElementById('discord-dot').style.background = dotMap[data.discord_status] || '#22c55e';
         if (data.discord_user && data.discord_user.avatar) {
           document.getElementById('discord-av').src = `https://cdn.discordapp.com/avatars/${DISCORD_ID}/${data.discord_user.avatar}.png?size=256`;
         }
