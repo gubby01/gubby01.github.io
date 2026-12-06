@@ -3,496 +3,1033 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>gub@arch: ~/bio</title>
+  <title>gub@arch: ~</title>
+  <!-- Font & Icon CDN đảm bảo hiển thị chuẩn trên mọi OS không cần cài Nerd Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+    @font-face {
+      font-family: 'NerdSymbols';
+      src: url('https://cdn.jsdelivr.net/gh/ryanoasis/nerd-fonts@v3.2.1/patched-fonts/NerdFontsSymbolsOnly/SymbolsNerdFontMono-Regular.ttf') format('truetype');
+      font-display: swap;
+    }
 
-    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'JetBrains Mono', monospace; }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'JetBrains Mono', 'NerdSymbols', 'Noto Sans Symbols 2', monospace;
+    }
+
+    :root {
+      --bg-pure: #000000;
+      --bg-card: #050507;
+      --bg-elevated: #0a0a0e;
+      --border-dim: #1c1c22;
+      --border-bright: #2e2e38;
+      --accent: #a855f7;
+      --accent-soft: #c084fc;
+      --cyan: #38bdf8;
+      --green: #22c55e;
+      --text-main: #e4e4e7;
+      --text-dim: #8e8e98;
+    }
 
     body {
-      background: #09090b;
-      color: #d4d4d8;
+      background: var(--bg-pure);
+      color: var(--text-main);
       min-height: 100vh;
       display: flex;
       justify-content: center;
       align-items: flex-start;
-      padding: 24px 14px 40px;
+      padding: 20px 12px 44px;
     }
 
-    /* Overlay click to enter */
-    #overlay {
-      position: fixed; inset: 0;
-      background: #09090b;
-      display: flex; justify-content: center; align-items: center;
-      z-index: 999; cursor: pointer;
-      transition: opacity 0.45s ease, visibility 0.45s ease;
+    /* Boot Sequence Overlay */
+    #boot-screen {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
     }
-    #overlay.hidden { opacity: 0; visibility: hidden; }
-    .overlay-prompt { color: #a1a1aa; font-size: 0.92rem; }
+    #boot-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .boot-box {
+      width: 100%;
+      max-width: 480px;
+      border: 1px solid var(--border-dim);
+      background: #030304;
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 0.78rem;
+      line-height: 1.65;
+    }
+    .boot-log { color: var(--text-dim); min-height: 115px; }
+    .boot-ok { color: var(--green); font-weight: 700; }
+    .boot-actions {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--border-dim);
+      padding-top: 12px;
+    }
+    .enter-btn {
+      background: #0d0d12;
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: 0.18s;
+    }
+    .enter-btn:hover { background: rgba(168, 85, 247, 0.22); }
+    .skip-btn {
+      background: transparent;
+      border: 1px solid var(--border-bright);
+      color: var(--text-dim);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+    .skip-btn:hover { color: #fff; border-color: #fff; }
+
+    /* Con trỏ ô vuông terminal */
     .block-cursor {
       display: inline-block;
-      width: 9px; height: 1.05em;
+      width: 8px;
+      height: 1.05em;
       background: #e4e4e7;
-      vertical-align: -0.14em;
-      margin-left: 4px;
+      vertical-align: -0.15em;
+      margin-left: 3px;
       animation: blink 1s steps(1, end) infinite;
     }
     @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 
-    .term-shell {
+    /* Main Terminal Container */
+    .term-window {
       width: 100%;
-      max-width: 540px;
-      background: #0c0c0f;
-      border: 1px solid #27272a;
+      max-width: 560px;
+      background: var(--bg-pure);
+      border: 1px solid var(--border-bright);
       border-radius: 10px;
       overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
     }
 
-    /* Titlebar kiểu desktop */
-    .term-bar {
-      background: #141418;
-      border-bottom: 1px solid #27272a;
+    /* Titlebar */
+    .titlebar {
+      background: #060608;
+      border-bottom: 1px solid var(--border-dim);
       padding: 9px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.74rem;
-      color: #a1a1aa;
+      font-size: 0.73rem;
+      color: var(--text-dim);
     }
-    .dots { display: flex; gap: 6px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: #3f3f46; }
-    .dot.r { background: #ef4444; }
-    .dot.y { background: #eab308; }
-    .dot.g { background: #22c55e; }
+    .win-dots { display: flex; gap: 6px; }
+    .win-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .win-dot.r { background: #ef4444; }
+    .win-dot.y { background: #eab308; }
+    .win-dot.g { background: #22c55e; }
 
-    .term-body { padding: 16px; font-size: 0.8rem; line-height: 1.55; }
-
-    /* Zsh prompt */
-    .zsh-line { margin-bottom: 12px; color: #e4e4e7; word-break: break-word; }
-    .p-user { color: #c084fc; font-weight: 600; }
-    .p-at { color: #71717a; }
-    .p-host { color: #38bdf8; font-weight: 600; }
-    .p-dir { color: #a78bfa; }
-    .p-sym { color: #22c55e; font-weight: 700; margin: 0 4px; }
-    .p-cmd { color: #f4f4f5; }
-
-    .section-box {
-      border: 1px solid #1f1f24;
-      background: #101014;
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 14px;
-    }
-
-    /* Fastfetch layout */
-    .ff-grid {
-      display: grid;
-      grid-template-columns: 84px 1fr;
-      gap: 12px;
-      align-items: center;
-    }
-    .av-box { position: relative; width: 80px; height: 80px; margin: 0 auto; }
-    .av-img {
-      width: 80px; height: 80px; border-radius: 8px;
-      object-fit: cover; border: 1px solid #3f3f46;
-    }
-    .av-decor {
-      position: absolute; inset: -6px;
-      width: calc(100% + 12px); height: calc(100% + 12px);
-      object-fit: contain; pointer-events: none;
-    }
-    .st-dot {
-      position: absolute; bottom: -2px; right: -2px;
-      width: 12px; height: 12px; border-radius: 50%;
-      background: #71717a; border: 2px solid #101014;
-    }
-    .ff-info { font-size: 0.74rem; }
-    .ff-title { color: #c084fc; font-weight: 700; margin-bottom: 4px; }
-    .ff-row { display: flex; gap: 6px; }
-    .ff-k { color: #818cf8; min-width: 66px; }
-    .ff-v { color: #e4e4e7; }
-    .ff-v a { color: #d8b4fe; text-decoration: none; }
-    .ff-v a:hover { text-decoration: underline; }
-
-    /* htop bars */
-    .htop-hdr {
-      display: flex; justify-content: space-between;
-      font-size: 0.7rem; color: #a1a1aa; margin-bottom: 8px;
-    }
-    .meter { margin-bottom: 8px; }
-    .meter:last-child { margin-bottom: 0; }
-    .meter-top {
-      display: flex; justify-content: space-between;
-      font-size: 0.7rem; margin-bottom: 3px;
-    }
-    .meter-label { color: #38bdf8; }
-    .meter-val { color: #a1a1aa; }
-    .bar-track {
-      height: 10px; background: #18181d;
-      border: 1px solid #27272a; border-radius: 4px;
-      overflow: hidden;
-    }
-    .bar-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #22c55e 0%, #a855f7 75%, #ef4444 100%);
-    }
-
-    /* Desktop-style tab bar cho social */
-    .tab-bar {
+    /* Desktop-style Navigation Tabs */
+    .nav-tabs {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 14px;
+      background: #040406;
+      border-bottom: 1px solid var(--border-dim);
     }
-    .tab-btn {
-      background: #141419;
-      border: 1px solid #27272a;
-      border-bottom: 2px solid #3f3f46;
-      border-radius: 6px;
-      padding: 8px 6px;
-      color: #e4e4e7;
-      text-decoration: none;
+    .nav-tab {
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--border-dim);
+      border-bottom: 2px solid transparent;
+      color: var(--text-dim);
+      padding: 10px 6px;
       font-size: 0.72rem;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: 0.18s;
+      transition: 0.15s;
     }
-    .tab-btn:hover {
-      background: #1c1c24;
-      border-color: #a855f7;
-      border-bottom-color: #c084fc;
+    .nav-tab:last-child { border-right: none; }
+    .nav-tab:hover { color: #fff; background: #0a0a0f; }
+    .nav-tab.active {
+      color: var(--accent-soft);
+      background: #09090d;
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .term-content { padding: 16px; }
+
+    /* Zsh Prompt Header */
+    .zsh-prompt {
+      font-size: 0.78rem;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .z-user { color: var(--accent-soft); font-weight: 700; }
+    .z-at { color: #52525b; }
+    .z-host { color: var(--cyan); font-weight: 700; }
+    .z-path { color: #a78bfa; }
+    .z-arrow { color: var(--green); font-weight: 700; margin: 0 3px; }
+    .z-cmd { color: #ffffff; }
+
+    /* Tab Panels */
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    /* Fastfetch */
+    .ff-wrap {
+      display: grid;
+      grid-template-columns: 82px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+    .av-frame { position: relative; width: 80px; height: 80px; margin: 0 auto; }
+    .av-img {
+      width: 80px; height: 80px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border-bright);
+    }
+    .av-decor {
+      position: absolute;
+      inset: -7px;
+      width: calc(100% + 14px);
+      height: calc(100% + 14px);
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .discord-dot {
+      position: absolute;
+      bottom: -3px;
+      right: -3px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #71717a;
+      border: 2px solid #000000;
+    }
+    .ff-rows { font-size: 0.73rem; line-height: 1.6; }
+    .ff-head { color: var(--accent-soft); font-weight: 700; margin-bottom: 3px; }
+    .ff-item { display: flex; gap: 8px; }
+    .ff-key { color: var(--cyan); min-width: 68px; }
+    .ff-val { color: var(--text-main); }
+
+    /* htop Psychological / State Monitor */
+    .htop-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.69rem;
+      color: var(--text-dim);
+      margin-bottom: 9px;
+      border-bottom: 1px dashed var(--border-dim);
+      padding-bottom: 5px;
+    }
+    .stat-row { margin-bottom: 9px; }
+    .stat-row:last-child { margin-bottom: 0; }
+    .stat-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      margin-bottom: 3px;
+    }
+    .stat-name { color: #d8b4fe; }
+    .stat-state { color: var(--text-dim); }
+    .stat-bar {
+      height: 9px;
+      background: #0e0e13;
+      border: 1px solid var(--border-dim);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .stat-fill { height: 100%; }
+    .fill-low { background: #ef4444; }
+    .fill-mid { background: #a855f7; }
+    .fill-high { background: #22c55e; }
+    .fill-cyan { background: #38bdf8; }
+
+    /* Projects Grid (~/projects) */
+    .proj-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+    .proj-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 8px;
+      padding: 11px 12px;
+      transition: 0.16s;
+    }
+    .proj-card:hover { border-color: var(--accent); background: #08080c; }
+    .proj-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .proj-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .proj-title i { color: var(--cyan); }
+    .proj-tag {
+      font-size: 0.64rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: #121218;
+      border: 1px solid var(--border-bright);
+      color: var(--accent-soft);
+    }
+    .proj-desc { font-size: 0.71rem; color: var(--text-dim); line-height: 1.5; }
+
+    /* History / Git Log (~/history) */
+    .log-list { font-size: 0.72rem; line-height: 1.65; }
+    .log-item {
+      padding: 7px 0;
+      border-bottom: 1px dashed var(--border-dim);
+    }
+    .log-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .log-hash { color: #eab308; font-weight: 600; }
+    .log-date { color: var(--cyan); }
+    .log-msg { color: var(--text-main); display: block; margin-top: 2px; }
+
+    /* Interactive CLI (~/cli) */
+    .cli-output {
+      background: #030304;
+      border: 1px solid var(--border-dim);
+      border-radius: 6px;
+      padding: 10px;
+      height: 175px;
+      overflow-y: auto;
+      font-size: 0.72rem;
+      line-height: 1.55;
+      margin-bottom: 8px;
+      white-space: pre-wrap;
+    }
+    .cli-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .chip {
+      background: #0c0c10;
+      border: 1px solid var(--border-bright);
+      color: var(--text-main);
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 0.67rem;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent-soft); }
+    .cli-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #050508;
+      border: 1px solid var(--border-bright);
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+    .cli-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-size: 0.75rem;
+    }
+
+    /* Social Dock (luôn hiện để bấm nhanh) */
+    .social-dock {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .soc-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 7px;
+      padding: 8px 4px;
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 0.71rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: 0.16s;
+    }
+    .soc-btn:hover {
+      border-color: var(--accent);
+      color: #fff;
+      background: #0c0c12;
       transform: translateY(-2px);
     }
 
-    /* Đĩa nhạc + điều khiển ẩn/hiện */
-    .disc-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
+    /* Vinyl Music Player + Playlist */
+    .player-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 8px;
+      padding: 12px;
     }
-    .disc-main {
-      width: 100%;
+    .player-top {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 13px;
     }
     .vinyl {
-      width: 66px; height: 66px;
+      width: 64px;
+      height: 64px;
       border-radius: 50%;
-      background: #18181b;
-      border: 2px solid #3f3f46;
+      background: radial-gradient(circle, #18181c 0%, #09090b 70%);
+      border: 2px solid #2e2e38;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      box-shadow: 0 0 18px rgba(0, 0, 0, 0.7);
-      transition: transform 0.2s, border-color 0.2s;
+      transition: border-color 0.2s, transform 0.2s;
     }
-    .vinyl:hover { border-color: #c084fc; transform: scale(1.04); }
-    .vinyl.spinning { animation: spin 5s linear infinite; }
-    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .vinyl:hover { border-color: var(--accent-soft); transform: scale(1.04); }
+    .vinyl.spin { animation: spinDisc 5s linear infinite; }
+    @keyframes spinDisc { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-    .vinyl-cover {
-      width: 34px; height: 34px;
+    .vinyl-art {
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       object-fit: cover;
-      background: #27272a;
-      border: 1px solid #52525b;
+      border: 1px solid #3f3f46;
+      background: #141418;
     }
-    .vinyl-hole {
+    .vinyl-pin {
       position: absolute;
-      width: 7px; height: 7px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: #09090b;
+      background: #000;
       border: 1px solid #a1a1aa;
     }
 
-    .track-meta { flex: 1; min-width: 0; cursor: pointer; }
-    .track-name { font-size: 0.78rem; font-weight: 600; color: #f4f4f5; }
-    .track-sub { font-size: 0.7rem; color: #a1a1aa; }
-    .track-hint { font-size: 0.66rem; color: #c084fc; margin-top: 2px; }
+    .track-info { flex: 1; min-width: 0; cursor: pointer; }
+    .track-title {
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .track-artist { font-size: 0.69rem; color: var(--text-dim); margin-top: 2px; }
+    .track-toggle-hint { font-size: 0.65rem; color: var(--accent-soft); margin-top: 3px; }
 
-    .controls-panel {
+    .player-drawer {
       display: none;
-      width: 100%;
-      background: #0c0c0f;
-      border: 1px solid #27272a;
-      border-radius: 8px;
-      padding: 10px;
-      margin-top: 4px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-dim);
     }
-    .controls-panel.open { display: block; }
-    .ctrl-btns {
+    .player-drawer.open { display: block; }
+    .ctrl-bar {
       display: flex;
-      align-items: center;
       justify-content: center;
-      gap: 12px;
+      align-items: center;
+      gap: 8px;
       margin-bottom: 8px;
+      flex-wrap: wrap;
     }
-    .ctrl-btn {
-      background: #18181f;
-      border: 1px solid #2e2e38;
-      color: #e4e4e7;
+    .p-btn {
+      background: #0c0c11;
+      border: 1px solid var(--border-bright);
+      color: var(--text-main);
       border-radius: 6px;
-      padding: 6px 12px;
-      font-size: 0.74rem;
+      padding: 5px 10px;
+      font-size: 0.71rem;
       cursor: pointer;
-      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
-    .ctrl-btn:hover { border-color: #a855f7; color: #fff; }
-    .seek-row {
+    .p-btn:hover { border-color: var(--accent); color: #fff; }
+    .progress-wrap {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.68rem;
-      color: #a1a1aa;
+      font-size: 0.67rem;
+      color: var(--text-dim);
+      margin-bottom: 9px;
     }
-    input[type="range"] {
+    .progress-wrap input[type="range"] {
       flex: 1;
-      accent-color: #a855f7;
+      accent-color: var(--accent);
       cursor: pointer;
+    }
+    .playlist-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .pl-item {
+      background: #07070a;
+      border: 1px solid var(--border-dim);
+      color: var(--text-dim);
+      border-radius: 5px;
+      padding: 5px 8px;
+      font-size: 0.67rem;
+      text-align: left;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pl-item.active {
+      border-color: var(--accent);
+      color: var(--accent-soft);
+      background: #0d0a14;
     }
   </style>
 </head>
 <body>
 
-  <div id="overlay" onclick="enterSite()">
-    <div class="overlay-prompt">
-      <span class="p-user">gub</span><span class="p-at">@</span><span class="p-host">arch</span>
-      <span class="p-sym">❯</span> ./enter.sh<span class="block-cursor"></span>
+  <!-- Màn hình boot terminal + kích hoạt nhạc tự phát -->
+  <div id="boot-screen">
+    <div class="boot-box">
+      <div class="boot-log" id="boot-log"></div>
+      <div class="boot-actions">
+        <button class="enter-btn" onclick="launchTerminal()">
+          <i class="bi bi-terminal-fill"></i> ./enter.sh
+        </button>
+        <button class="skip-btn" onclick="launchTerminal()">[Skip]</button>
+      </div>
     </div>
   </div>
 
-  <!-- File nhạc up lên repo với tên palace.mp3 -->
-  <audio id="bgm" src="./palace.mp3" loop preload="metadata"></audio>
+  <audio id="audio-player" preload="metadata"></audio>
 
-  <div class="term-shell">
-    <div class="term-bar">
-      <div class="dots">
-        <span class="dot r"></span>
-        <span class="dot y"></span>
-        <span class="dot g"></span>
+  <div class="term-window">
+    <!-- Titlebar -->
+    <div class="titlebar">
+      <div class="win-dots">
+        <span class="win-dot r"></span>
+        <span class="win-dot y"></span>
+        <span class="win-dot g"></span>
       </div>
-      <span>zsh — gub@arch</span>
-      <span><i class="fa-solid fa-eye"></i> <span id="view-count">...</span></span>
+      <span><i class="bi bi-terminal"></i> zsh — gub@arch</span>
+      <span><i class="fa-solid fa-eye"></i> <span id="views">...</span></span>
     </div>
 
-    <div class="term-body">
-      <!-- Zsh prompt + con trỏ ô vuông -->
-      <div class="zsh-line">
-        <span class="p-user">gub</span><span class="p-at">@</span><span class="p-host">arch</span>
-        <span class="p-dir">~/bio</span><span class="p-sym">❯</span>
-        <span class="p-cmd" id="typed-cmd"></span><span class="block-cursor"></span>
+    <!-- Desktop Tab Bar -->
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-tab="bio" onclick="switchTab('bio', 'fastfetch && htop')">
+        <i class="bi bi-person-badge"></i> ~/bio
+      </button>
+      <button class="nav-tab" data-tab="projects" onclick="switchTab('projects', 'ls -la ~/Projects')">
+        <i class="bi bi-folder2-open"></i> ~/projects
+      </button>
+      <button class="nav-tab" data-tab="history" onclick="switchTab('history', 'git log --oneline')">
+        <i class="bi bi-clock-history"></i> ~/history
+      </button>
+      <button class="nav-tab" data-tab="cli" onclick="switchTab('cli', './gub-shell.sh')">
+        <i class="bi bi-chevron-right"></i> ~/cli
+      </button>
+    </div>
+
+    <div class="term-content">
+      <!-- Zsh Prompt + Con trỏ ô vuông -->
+      <div class="zsh-prompt">
+        <span class="z-user">gub</span><span class="z-at">@</span><span class="z-host">arch</span>
+        <span class="z-path" id="prompt-dir">~/bio</span><span class="z-arrow">❯</span>
+        <span class="z-cmd" id="prompt-cmd">fastfetch && htop</span><span class="block-cursor"></span>
       </div>
 
-      <!-- Fastfetch -->
-      <div class="section-box">
-        <div class="ff-grid">
-          <div class="av-box">
-            <img id="avatar" class="av-img" src="https://github.com/gubby01.png" alt="gub" />
-            <img class="av-decor" src="./avatar-decor.png" alt="" onerror="this.style.display='none'" />
-            <span id="status-dot" class="st-dot"></span>
+      <!-- TAB 1: ~/bio (Fastfetch + htop tâm lý/trạng thái) -->
+      <div class="tab-pane active" id="tab-bio">
+        <div class="box">
+          <div class="ff-wrap">
+            <div class="av-frame">
+              <img id="discord-av" class="av-img" src="https://github.com/gubby01.png" alt="gub" />
+              <img id="av-decor" class="av-decor" alt="" style="display:none;" />
+              <span id="discord-dot" class="discord-dot"></span>
+            </div>
+            <div class="ff-rows">
+              <div class="ff-head"><i class="bi bi-cpu"></i> gub@archlinux</div>
+              <div class="ff-item"><span class="ff-key">os</span><span class="ff-val">Arch Linux / GubOS</span></div>
+              <div class="ff-item"><span class="ff-key">wm</span><span class="ff-val">Hyprland (Wayland)</span></div>
+              <div class="ff-item"><span class="ff-key">shell</span><span class="ff-val">zsh 5.9</span></div>
+              <div class="ff-item"><span class="ff-key">focus</span><span class="ff-val">CyberSec, Linux, Bots</span></div>
+              <div class="ff-item"><span class="ff-key">loc</span><span class="ff-val">Dĩ An, VN</span></div>
+            </div>
           </div>
-          <div class="ff-info">
-            <div class="ff-title">gub@archlinux</div>
-            <div class="ff-row"><span class="ff-k">os</span><span class="ff-v">Arch Linux / GubOS</span></div>
-            <div class="ff-row"><span class="ff-k">shell</span><span class="ff-v">zsh + hyprland</span></div>
-            <div class="ff-row"><span class="ff-k">sec</span><span class="ff-v">Metasploit, Wireshark</span></div>
-            <div class="ff-row"><span class="ff-k">love</span><span class="ff-v"><a href="https://zyo.lol/KhanhLuny" target="_blank">Luny (≧▽≦)</a></span></div>
-            <div class="ff-row"><span class="ff-k">loc</span><span class="ff-v">Dĩ An, VN</span></div>
+        </div>
+
+        <!-- htop: Trạng thái & Tâm lý -->
+        <div class="box">
+          <div class="htop-top">
+            <span><i class="bi bi-activity"></i> htop — mental &amp; state monitor</span>
+            <span>uptime: 16 yrs</span>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat-meta">
+              <span class="stat-name">SOCIAL_BATTERY</span>
+              <span class="stat-state">20% [Low / Solitude Mode]</span>
+            </div>
+            <div class="stat-bar"><div class="stat-fill fill-low" style="width: 20%;"></div></div>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat-meta">
+              <span class="stat-name">MENTAL_STABILITY</span>
+              <span class="stat-state">62% [Quiet / Overthinking]</span>
+            </div>
+            <div class="stat-bar"><div class="stat-fill fill-mid" style="width: 62%;"></div></div>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat-meta">
+              <span class="stat-name">CYBER_FOCUS</span>
+              <span class="stat-state">89% [Deep Work]</span>
+            </div>
+            <div class="stat-bar"><div class="stat-fill fill-high" style="width: 89%;"></div></div>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat-meta">
+              <span class="stat-name">VIBE_SYNC</span>
+              <span class="stat-state">95% [Midnight Lo-fi &amp; Phonk]</span>
+            </div>
+            <div class="stat-bar"><div class="stat-fill fill-cyan" style="width: 95%;"></div></div>
           </div>
         </div>
       </div>
 
-      <!-- htop system bars -->
-      <div class="section-box">
-        <div class="htop-hdr">
-          <span>[htop — sys monitor]</span>
-          <span>load: 0.42 0.38 0.31</span>
-        </div>
-
-        <div class="meter">
-          <div class="meter-top">
-            <span class="meter-label">CPU [i3-6006U]</span>
-            <span class="meter-val">44%</span>
+      <!-- TAB 2: ~/projects (4 thư mục từ /home/gubb/Projects, bỏ virtualmic & rcps) -->
+      <div class="tab-pane" id="tab-projects">
+        <div class="proj-grid">
+          <div class="proj-card">
+            <div class="proj-header">
+              <span class="proj-title"><i class="bi bi-disc"></i> GubOS</span>
+              <span class="proj-tag">Arch ISO / Distro</span>
+            </div>
+            <div class="proj-desc">
+              Custom Arch-based Linux distribution đóng gói bằng mkarchiso &amp; Calamares, tích hợp KDE Plasma / Hyprland và cấu hình hardening mặc định.
+            </div>
           </div>
-          <div class="bar-track"><div class="bar-fill" style="width: 44%;"></div></div>
-        </div>
 
-        <div class="meter">
-          <div class="meter-top">
-            <span class="meter-label">MEM [8.0 GiB]</span>
-            <span class="meter-val">58% (4.6G/8.0G)</span>
+          <div class="proj-card">
+            <div class="proj-header">
+              <span class="proj-title"><i class="bi bi-robot"></i> gub-bot</span>
+              <span class="proj-tag">Python / discord.py</span>
+            </div>
+            <div class="proj-desc">
+              Bot Discord tự động hóa tác vụ server, quản lý lệnh slash commands, hệ thống kinh tế và kết nối cơ sở dữ liệu bất đồng bộ.
+            </div>
           </div>
-          <div class="bar-track"><div class="bar-fill" style="width: 58%;"></div></div>
-        </div>
 
-        <div class="meter">
-          <div class="meter-top">
-            <span class="meter-label">DSK [/dev/nvme0n1]</span>
-            <span class="meter-val">67%</span>
+          <div class="proj-card">
+            <div class="proj-header">
+              <span class="proj-title"><i class="bi bi-terminal-plus"></i> my-cli-agent</span>
+              <span class="proj-tag">CLI / AI Workflow</span>
+            </div>
+            <div class="proj-desc">
+              Trợ lý dòng lệnh chạy trực tiếp trên terminal hỗ trợ tự động hóa script, quản trị hệ thống Linux và thao tác nhanh qua API.
+            </div>
           </div>
-          <div class="bar-track"><div class="bar-fill" style="width: 67%;"></div></div>
+
+          <div class="proj-card">
+            <div class="proj-header">
+              <span class="proj-title"><i class="bi bi-shield-lock"></i> Root_clan</span>
+              <span class="proj-tag">Community / Elo System</span>
+            </div>
+            <div class="proj-desc">
+              Hệ thống quản lý clan &amp; bot xếp hạng Elo matchmaking, xác thực trận đấu và chống gian lận cho cộng đồng ROOT.
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Desktop tabs: Social -->
-      <div class="tab-bar">
-        <a class="tab-btn" href="https://discord.gg/93wrVgGk" target="_blank"><i class="fa-brands fa-discord"></i>discord</a>
-        <a class="tab-btn" href="https://www.facebook.com/share/19e21XrTYg/" target="_blank"><i class="fa-brands fa-facebook"></i>fb</a>
-        <a class="tab-btn" href="https://www.tiktok.com/@lunyy_.gub?_r=1&_t=ZS-9Bym1zXPiZY" target="_blank"><i class="fa-brands fa-tiktok"></i>tiktok</a>
-        <a class="tab-btn" href="https://www.roblox.com/share?code=ec265bcaf6e8dc4aa42b7c685daa7f42&type=Profile&source=ProfileShare&stamp=1796491439614" target="_blank"><i class="fa-solid fa-gamepad"></i>roblox</a>
+      <!-- TAB 3: ~/history (Git log timeline) -->
+      <div class="tab-pane" id="tab-history">
+        <div class="box">
+          <div class="log-list">
+            <div class="log-item">
+              <span class="log-hash">* 9f4e2a1</span> <span class="log-date">[2026-12]</span>
+              <span class="log-msg">feat(web): rebuild gubby01.github.io thành AMOLED terminal dashboard</span>
+            </div>
+            <div class="log-item">
+              <span class="log-hash">* 7c1b8d4</span> <span class="log-date">[2026-11]</span>
+              <span class="log-msg">init(GubOS): dựng ISO Arch tùy biến với mkarchiso, Calamares &amp; Hyprland</span>
+            </div>
+            <div class="log-item">
+              <span class="log-hash">* 5a09e3f</span> <span class="log-date">[2026-10]</span>
+              <span class="log-msg">release(Root_clan): hoàn thiện hệ thống Elo ranking &amp; 18 slash commands</span>
+            </div>
+            <div class="log-item">
+              <span class="log-hash">* 3d82c10</span> <span class="log-date">[2026-09]</span>
+              <span class="log-msg">sys(arch): chuyển hẳn sang bare-metal Arch Linux + Wayland compositor</span>
+            </div>
+            <div class="log-item">
+              <span class="log-hash">* 1e40b77</span> <span class="log-date">[2024-2026]</span>
+              <span class="log-msg">init(term): bắt đầu vọc Linux CLI, Python &amp; lab CyberSec (Nmap, Wireshark)</span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- Đĩa nhạc: bấm vào đĩa hiện nút dừng/tua, bấm lại ẩn -->
-      <div class="section-box">
-        <div class="disc-wrap">
-          <div class="disc-main">
-            <div class="vinyl" id="vinyl" onclick="toggleControls()" title="Bấm để mở/ẩn điều khiển">
-              <img
-                class="vinyl-cover"
-                src="./cover.jpg"
-                alt="cover"
-                onerror="this.src='https://i.ytimg.com/vi/DtgH5xZPg1o/hqdefault.jpg'"
-              />
-              <span class="vinyl-hole"></span>
-            </div>
-            <div class="track-meta" onclick="toggleControls()">
-              <div class="track-name">Palace (Slowed + Reverb)</div>
-              <div class="track-sub">ADTurnUp • <span id="p-status">Paused</span></div>
-              <div class="track-hint" id="ctrl-hint">[ bấm vào đĩa để mở/ẩn điều khiển ]</div>
-            </div>
+      <!-- TAB 4: ~/cli (Interactive Shell) -->
+      <div class="tab-pane" id="tab-cli">
+        <div class="cli-output" id="cli-out">GUB Shell v2026.12 — gõ 'help' hoặc bấm chip bên dưới để chạy lệnh.</div>
+        <div class="cli-chips">
+          <button class="chip" onclick="runCmd('help')">help</button>
+          <button class="chip" onclick="runCmd('tree /home/gub')">tree</button>
+          <button class="chip" onclick="runCmd('/etc/os-release')">os-release</button>
+          <button class="chip" onclick="runCmd('fortune')">fortune</button>
+          <button class="chip" onclick="runCmd('sudo apt install gub')">apt install gub</button>
+          <button class="chip" onclick="runCmd('clear')">clear</button>
+        </div>
+        <div class="cli-input-row">
+          <span class="z-arrow">❯</span>
+          <input
+            type="text"
+            id="cli-in"
+            class="cli-input"
+            placeholder="nhập lệnh rồi bấm Enter..."
+            onkeydown="if(event.key==='Enter') handleInput()"
+          />
+        </div>
+      </div>
+
+      <!-- Social Dock -->
+      <div class="social-dock">
+        <a class="soc-btn" href="https://discord.gg/93wrVgGk" target="_blank"><i class="fa-brands fa-discord"></i>discord</a>
+        <a class="soc-btn" href="https://www.facebook.com/share/19e21XrTYg/" target="_blank"><i class="fa-brands fa-facebook"></i>fb</a>
+        <a class="soc-btn" href="https://www.tiktok.com/@lunyy_.gub?_r=1&_t=ZS-9Bym1zXPiZY" target="_blank"><i class="fa-brands fa-tiktok"></i>tiktok</a>
+        <a class="soc-btn" href="https://www.roblox.com/share?code=ec265bcaf6e8dc4aa42b7c685daa7f42&type=Profile&source=ProfileShare&stamp=1796491439614" target="_blank"><i class="fa-solid fa-gamepad"></i>roblox</a>
+      </div>
+
+      <!-- Đĩa nhạc: tự phát khi vào trang, bấm vào đĩa mở/ẩn nút dừng, tua & playlist -->
+      <div class="player-box">
+        <div class="player-top">
+          <div class="vinyl" id="vinyl" onclick="togglePlayerDrawer()" title="Bấm vào đĩa để mở/ẩn điều khiển">
+            <img class="vinyl-art" id="vinyl-art" alt="cover" />
+            <span class="vinyl-pin"></span>
+          </div>
+          <div class="track-info" onclick="togglePlayerDrawer()">
+            <div class="track-title" id="track-title">Palace (Slowed + Reverb)</div>
+            <div class="track-artist" id="track-artist">ADTurnUp • Paused</div>
+            <div class="track-toggle-hint" id="drawer-hint">[ bấm vào đĩa để mở/ẩn điều khiển ]</div>
+          </div>
+        </div>
+
+        <div class="player-drawer" id="player-drawer">
+          <div class="ctrl-bar">
+            <button class="p-btn" onclick="prevTrack()" title="Bài trước"><i class="bi bi-skip-start-fill"></i></button>
+            <button class="p-btn" onclick="seekOffset(-10)" title="Tua lùi 10s"><i class="bi bi-rewind-fill"></i> -10s</button>
+            <button class="p-btn" onclick="togglePlayPause()" id="play-pause-btn"><i class="bi bi-play-fill"></i> Phát</button>
+            <button class="p-btn" onclick="seekOffset(10)" title="Tua tới 10s">+10s <i class="bi bi-fast-forward-fill"></i></button>
+            <button class="p-btn" onclick="nextTrack()" title="Bài tiếp"><i class="bi bi-skip-end-fill"></i></button>
           </div>
 
-          <div class="controls-panel" id="controls-panel">
-            <div class="ctrl-btns">
-              <button class="ctrl-btn" onclick="seekRel(-10)" title="Tua lùi 10s"><i class="fa-solid fa-backward"></i> -10s</button>
-              <button class="ctrl-btn" onclick="togglePlay()" id="btn-play"><i class="fa-solid fa-play"></i> Phát</button>
-              <button class="ctrl-btn" onclick="seekRel(10)" title="Tua tới 10s">+10s <i class="fa-solid fa-forward"></i></button>
-            </div>
-            <div class="seek-row">
-              <span id="cur-time">0:00</span>
-              <input type="range" id="seek-bar" value="0" min="0" max="100" step="1" oninput="onSeek(this.value)" />
-              <span id="dur-time">0:00</span>
-            </div>
+          <div class="progress-wrap">
+            <span id="time-cur">0:00</span>
+            <input type="range" id="seek-slider" min="0" max="100" value="0" oninput="manualSeek(this.value)" />
+            <span id="time-dur">0:00</span>
           </div>
+
+          <div class="playlist-list" id="playlist-ui"></div>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    const bgm = document.getElementById('bgm');
-    const vinyl = document.getElementById('vinyl');
-    const panel = document.getElementById('controls-panel');
-    const btnPlay = document.getElementById('btn-play');
-    const pStatus = document.getElementById('p-status');
-    const seekBar = document.getElementById('seek-bar');
-    const curTimeEl = document.getElementById('cur-time');
-    const durTimeEl = document.getElementById('dur-time');
-    bgm.volume = 0.5;
-
-    function enterSite() {
-      document.getElementById('overlay').classList.add('hidden');
+    // 1. Hàm tự dò mọi định dạng ảnh (.jpg, .jpeg, .png, .webp, .gif, .avif)
+    const IMG_EXTS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+    function resolveSmartImage(imgEl, baseName, fallbackUrl) {
+      let idx = 0;
+      function tryNext() {
+        if (idx >= IMG_EXTS.length) {
+          if (fallbackUrl) {
+            imgEl.onerror = null;
+            imgEl.src = fallbackUrl;
+            imgEl.style.display = '';
+          } else {
+            imgEl.style.display = 'none';
+          }
+          return;
+        }
+        const candidate = `./${baseName}.${IMG_EXTS[idx++]}`;
+        imgEl.onload = () => { imgEl.style.display = ''; };
+        imgEl.onerror = tryNext;
+        imgEl.src = candidate;
+      }
+      tryNext();
     }
 
-    function toggleControls() {
-      panel.classList.toggle('open');
-      document.getElementById('ctrl-hint').textContent = panel.classList.contains('open')
+    // Tự tìm ảnh decor avatar nếu mày up avatar-decor.(jpg/png/gif/webp...)
+    resolveSmartImage(document.getElementById('av-decor'), 'avatar-decor', null);
+
+    // 2. Boot sequence + Tự động phát nhạc ngay khi bấm vào trang
+    const bootLines = [
+      '<span class="boot-ok">[  OK  ]</span> Starting GUB AMOLED Terminal...',
+      '<span class="boot-ok">[  OK  ]</span> Mounting /home/gubb/Projects...',
+      '<span class="boot-ok">[  OK  ]</span> Initializing Lanyard &amp; Audio Daemon...',
+      '<span class="boot-ok">[ INFO ]</span> Ready. Click ./enter.sh to launch.'
+    ];
+    let bIdx = 0;
+    const bootLogEl = document.getElementById('boot-log');
+    const bootTimer = setInterval(() => {
+      if (bIdx < bootLines.length) {
+        bootLogEl.innerHTML += bootLines[bIdx++] + '<br/>';
+      } else {
+        clearInterval(bootTimer);
+      }
+    }, 280);
+
+    function launchTerminal() {
+      clearInterval(bootTimer);
+      document.getElementById('boot-screen').classList.add('hidden');
+      audio.play().then(updatePlayerUI).catch(() => {});
+    }
+
+    // 3. Chuyển tab kiểu desktop
+    function switchTab(tabKey, cmdText) {
+      document.querySelectorAll('.nav-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.tab === tabKey);
+      });
+      document.querySelectorAll('.tab-pane').forEach(p => {
+        p.classList.toggle('active', p.id === `tab-${tabKey}`);
+      });
+      document.getElementById('prompt-dir').textContent = `~/${tabKey}`;
+      document.getElementById('prompt-cmd').textContent = cmdText;
+    }
+
+    // 4. Playlist nhạc + ảnh bìa tự nhận mọi định dạng
+    const playlist = [
+      {
+        title: 'Palace (Slowed + Reverb)',
+        artist: 'ADTurnUp',
+        audio: './palace.mp3',
+        coverBase: 'palace',
+        fallbackCover: 'https://i.ytimg.com/vi/DtgH5xZPg1o/hqdefault.jpg'
+      },
+      {
+        title: 'worry',
+        artist: 'worry',
+        audio: './worry.mp3',
+        coverBase: 'worry',
+        fallbackCover: 'https://i.ytimg.com/vi/5qap5aO4i9A/hqdefault.jpg'
+      },
+      {
+        title: 'Earrings',
+        artist: 'Malcolm Todd',
+        audio: './earrings.mp3',
+        coverBase: 'earrings',
+        fallbackCover: 'https://i.ytimg.com/vi/jfKfPfyJRdk/hqdefault.jpg'
+      },
+      {
+        title: 'Ice (Super Slowed)',
+        artist: 'ZERTAL',
+        audio: './ice.mp3',
+        coverBase: 'ice',
+        fallbackCover: 'https://i.ytimg.com/vi/rUxyKA_-grg/hqdefault.jpg'
+      }
+    ];
+
+    let curTrack = 0;
+    const audio = document.getElementById('audio-player');
+    const vinyl = document.getElementById('vinyl');
+    const vinylArt = document.getElementById('vinyl-art');
+    const drawer = document.getElementById('player-drawer');
+    const playPauseBtn = document.getElementById('play-pause-btn');
+    const seekSlider = document.getElementById('seek-slider');
+    audio.volume = 0.55;
+
+    function renderPlaylist() {
+      const wrap = document.getElementById('playlist-ui');
+      wrap.innerHTML = playlist.map((item, idx) => `
+        <button class="pl-item ${idx === curTrack ? 'active' : ''}" onclick="selectTrack(${idx}, true)">
+          ${idx + 1}. ${item.title}
+        </button>
+      `).join('');
+    }
+
+    function loadTrack(idx, autoPlay) {
+      curTrack = (idx + playlist.length) % playlist.length;
+      const track = playlist[curTrack];
+      audio.src = track.audio;
+      document.getElementById('track-title').textContent = track.title;
+      resolveSmartImage(vinylArt, track.coverBase, track.fallbackCover);
+      renderPlaylist();
+      updatePlayerUI();
+      if (autoPlay) {
+        audio.play().then(updatePlayerUI).catch(() => {});
+      }
+    }
+
+    function selectTrack(idx, autoPlay) {
+      loadTrack(idx, autoPlay);
+    }
+
+    function nextTrack() { loadTrack(curTrack + 1, true); }
+    function prevTrack() { loadTrack(curTrack - 1, true); }
+
+    function togglePlayerDrawer() {
+      drawer.classList.toggle('open');
+      document.getElementById('drawer-hint').textContent = drawer.classList.contains('open')
         ? '[ bấm lại vào đĩa để ẩn điều khiển ]'
         : '[ bấm vào đĩa để mở/ẩn điều khiển ]';
     }
 
-    function syncPlayState() {
-      const playing = !bgm.paused;
-      vinyl.classList.toggle('spinning', playing);
-      btnPlay.innerHTML = playing
-        ? '<i class="fa-solid fa-pause"></i> Dừng'
-        : '<i class="fa-solid fa-play"></i> Phát';
-      pStatus.textContent = playing ? 'Playing' : 'Paused';
+    function updatePlayerUI() {
+      const playing = !audio.paused;
+      const track = playlist[curTrack];
+      vinyl.classList.toggle('spin', playing);
+      document.getElementById('track-artist').textContent = `${track.artist} • ${playing ? 'Playing' : 'Paused'}`;
+      playPauseBtn.innerHTML = playing
+        ? '<i class="bi bi-pause-fill"></i> Dừng'
+        : '<i class="bi bi-play-fill"></i> Phát';
     }
 
-    function togglePlay() {
-      if (bgm.paused) {
-        bgm.play().then(syncPlayState).catch(() => {});
+    function togglePlayPause() {
+      if (audio.paused) {
+        audio.play().then(updatePlayerUI).catch(() => {});
       } else {
-        bgm.pause();
-        syncPlayState();
+        audio.pause();
+        updatePlayerUI();
       }
     }
 
-    function seekRel(sec) {
-      if (!isFinite(bgm.duration)) return;
-      bgm.currentTime = Math.max(0, Math.min(bgm.duration, bgm.currentTime + sec));
+    function seekOffset(sec) {
+      if (!isFinite(audio.duration)) return;
+      audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + sec));
     }
 
-    function onSeek(val) {
-      if (!isFinite(bgm.duration)) return;
-      bgm.currentTime = (val / 100) * bgm.duration;
+    function manualSeek(val) {
+      if (!isFinite(audio.duration)) return;
+      audio.currentTime = (val / 100) * audio.duration;
     }
 
-    function fmtTime(s) {
+    function fmtSec(s) {
       if (!isFinite(s) || s < 0) return '0:00';
       const m = Math.floor(s / 60);
-      const sec = Math.floor(s % 60);
-      return `${m}:${sec < 10 ? '0' : ''}${sec}`;
+      const r = Math.floor(s % 60);
+      return `${m}:${r < 10 ? '0' : ''}${r}`;
     }
 
-    bgm.addEventListener('loadedmetadata', () => {
-      durTimeEl.textContent = fmtTime(bgm.duration);
+    audio.addEventListener('loadedmetadata', () => {
+      document.getElementById('time-dur').textContent = fmtSec(audio.duration);
     });
-
-    bgm.addEventListener('timeupdate', () => {
-      curTimeEl.textContent = fmtTime(bgm.currentTime);
-      if (isFinite(bgm.duration) && bgm.duration > 0) {
-        seekBar.value = Math.floor((bgm.currentTime / bgm.duration) * 100);
+    audio.addEventListener('timeupdate', () => {
+      document.getElementById('time-cur').textContent = fmtSec(audio.currentTime);
+      if (isFinite(audio.duration) && audio.duration > 0) {
+        seekSlider.value = Math.floor((audio.currentTime / audio.duration) * 100);
       }
     });
+    audio.addEventListener('ended', nextTrack);
+    audio.addEventListener('play', updatePlayerUI);
+    audio.addEventListener('pause', updatePlayerUI);
 
-    bgm.addEventListener('play', syncPlayState);
-    bgm.addEventListener('pause', syncPlayState);
+    loadTrack(0, false);
 
-    const cmds = [
-      "fastfetch && htop",
-      "cat ~/.config/zsh/.zshrc",
-      "nmap -sV target.local",
-      "echo 'love Luny <3'"
+    // 5. Interactive CLI Commands
+    const quotes = [
+      '"Everything is a file." — UNIX philosophy',
+      '"I use Arch btw." 🐧',
+      '"Quiet mind, sharp packets."',
+      '"Talk is cheap. Show me the PCAP."'
     ];
-    let ci = 0, cj = 0, cdel = false;
-    function typeCmd() {
-      const target = cmds[ci];
-      document.getElementById('typed-cmd').textContent = target.slice(0, cj);
-      if (!cdel && cj < target.length) { cj++; setTimeout(typeCmd, 70); }
-      else if (cdel && cj > 0) { cj--; setTimeout(typeCmd, 35); }
-      else {
-        cdel = !cdel;
-        if (!cdel) ci = (ci + 1) % cmds.length;
-        setTimeout(typeCmd, cdel ? 1500 : 350);
-      }
-    }
-    typeCmd();
 
+    function runCmd(raw) {
+      const cmd = raw.trim();
+      const out = document.getElementById('cli-out');
+      if (!cmd) return;
+      if (cmd === 'clear') {
+        out.textContent = '';
+        return;
+      }
+      let resp = '';
+      if (cmd === 'help') {
+        resp = 'Available commands: help, tree /home/gub, /etc/os-release, fortune, sudo apt install gub, clear';
+      } else if (cmd.startsWith('tree')) {
+        resp = '/home/gubb\n├── about.me\n├── Projects/\n│   ├── GubOS/\n│   ├── gub-bot/\n│   ├── my-cli-agent/\n│   └── Root_clan/\n└── music/';
+      } else if (cmd.includes('os-release')) {
+        resp = 'NAME="GubOS"\nID=gub\nBASED_ON="Arch Linux"\nPRETTY_NAME="GUB Personal Environment"\nVERSION="2026.12"';
+      } else if (cmd === 'fortune') {
+        resp = quotes[Math.floor(Math.random() * quotes.length)];
+      } else if (cmd === 'sudo apt install gub') {
+        resp = 'E: Package \'gub\' not found.\nDid you mean: pacman -S gubos ?';
+      } else {
+        resp = `zsh: command not found: ${cmd} (gõ 'help' để xem danh sách lệnh)`;
+      }
+      out.textContent += `\n❯ ${cmd}\n${resp}\n`;
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function handleInput() {
+      const inp = document.getElementById('cli-in');
+      runCmd(inp.value);
+      inp.value = '';
+    }
+
+    // 6. Views & Lanyard Discord Sync
     fetch('https://api.counterapi.dev/v1/gubby01-github-io/visits/up')
       .then(r => r.json())
-      .then(d => { document.getElementById('view-count').textContent = d.count || 1; })
-      .catch(() => { document.getElementById('view-count').textContent = '1'; });
+      .then(d => { document.getElementById('views').textContent = d.count || 1; })
+      .catch(() => { document.getElementById('views').textContent = '1'; });
 
-    const DISCORD_ID = "1506249037853102121";
+    const DISCORD_ID = '1506249037853102121';
     async function syncDiscord() {
       try {
         const r = await fetch(`https://api.lanyard.rest/v1/users/${DISCORD_ID}`);
         const { data } = await r.json();
-        const colors = { online: "#22c55e", idle: "#eab308", dnd: "#ef4444", offline: "#71717a" };
-        document.getElementById('status-dot').style.background = colors[data.discord_status] || "#71717a";
+        const dotColors = { online: '#22c55e', idle: '#eab308', dnd: '#ef4444', offline: '#71717a' };
+        document.getElementById('discord-dot').style.background = dotColors[data.discord_status] || '#71717a';
         if (data.discord_user && data.discord_user.avatar) {
-          document.getElementById('avatar').src = `https://cdn.discordapp.com/avatars/${DISCORD_ID}/${data.discord_user.avatar}.png?size=256`;
+          document.getElementById('discord-av').src = `https://cdn.discordapp.com/avatars/${DISCORD_ID}/${data.discord_user.avatar}.png?size=256`;
         }
       } catch (e) {}
     }
