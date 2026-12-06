@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>gub@arch [desktop-ws]</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <style>
+    @font-face {
+      font-family: 'NerdSymbols';
+      src: url('https://cdn.jsdelivr.net/gh/ryanoasis/nerd-fonts@v3.2.1/patched-fonts/NerdFontsSymbolsOnly/SymbolsNerdFontMono-Regular.ttf') format('truetype');
+      font-display: swap;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'JetBrains Mono', 'NerdSymbols', 'Noto Sans Symbols 2', monospace;
+    }
+
+    :root {
+      --bg: #000000;
+      --pane: #050505;
+      --line: #1f1f1f;
+      --line-hi: #3f3f46;
+      --fg: #f4f4f5;
+      --mid: #a1a1aa;
+      --dim: #52525b;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      padding: 18px 22px 32px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .ws-shell {
+      width: 100%;
+      max-width: 1120px;
+      border: 1px solid var(--line-hi);
+      border-radius: 8px;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    /* Top bar kiểu Waybar / Tiling Bar */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 16px;
+      border-bottom: 1px solid var(--line);
+      background: #050505;
+      font-size: 0.75rem;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .ws-pills { display: flex; gap: 6px; align-items: center; }
+    .ws-pill {
+      padding: 3px 9px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      color: var(--mid);
+      font-size: 0.7rem;
+    }
+    .ws-pill.active {
+      background: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+      font-weight: 700;
+    }
+    .link-pill {
+      padding: 3px 9px;
+      border: 1px solid var(--line-hi);
+      border-radius: 4px;
+      color: var(--fg);
+      text-decoration: none;
+      font-size: 0.7rem;
+    }
+    .link-pill:hover { background: #ffffff; color: #000000; }
+
+    .block-cursor {
+      display: inline-block;
+      width: 8px;
+      height: 1.05em;
+      background: #ffffff;
+      vertical-align: -0.15em;
+      margin-left: 4px;
+      animation: blink 1s steps(1, end) infinite;
+    }
+    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+    /* Bố cục ngang 2 cột chính */
+    .split-main {
+      display: grid;
+      grid-template-columns: 1.05fr 1.25fr;
+      min-height: 540px;
+    }
+    @media (max-width: 860px) {
+      .split-main { grid-template-columns: 1fr; }
+    }
+
+    .left-col {
+      border-right: 1px solid var(--line);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    @media (max-width: 860px) {
+      .left-col { border-right: none; border-bottom: 1px solid var(--line); }
+    }
+
+    .right-col {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .zsh-line {
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed var(--line);
+    }
+    .z-bold { color: #ffffff; font-weight: 700; }
+    .z-mid { color: var(--mid); }
+
+    .card {
+      background: var(--pane);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 13px;
+    }
+
+    .ff-grid {
+      display: grid;
+      grid-template-columns: 86px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+    .av-wrap { position: relative; width: 86px; height: 86px; }
+    .av-img {
+      width: 86px; height: 86px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid var(--line-hi);
+      filter: grayscale(100%);
+    }
+    .av-decor {
+      position: absolute;
+      inset: -7px;
+      width: calc(100% + 14px);
+      height: calc(100% + 14px);
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .st-dot {
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #a1a1aa;
+      border: 2px solid #000000;
+    }
+    .ff-line { display: flex; gap: 10px; font-size: 0.75rem; line-height: 1.65; }
+    .ff-k { color: var(--mid); min-width: 64px; }
+    .ff-v { color: #ffffff; }
+
+    .htop-row { margin-bottom: 9px; }
+    .htop-row:last-child { margin-bottom: 0; }
+    .htop-head { display: flex; justify-content: space-between; font-size: 0.72rem; margin-bottom: 3px; }
+    .bar-bg { height: 9px; background: #000000; border: 1px solid var(--line-hi); border-radius: 2px; }
+    .bar-fg { height: 100%; background: #f4f4f5; }
+
+    .social-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .soc-link {
+      border: 1px solid var(--line-hi);
+      background: var(--pane);
+      color: var(--fg);
+      text-decoration: none;
+      padding: 8px 6px;
+      border-radius: 5px;
+      font-size: 0.73rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .soc-link:hover { background: #ffffff; color: #000000; }
+
+    /* Right column horizontal sub-tabs */
+    .sub-tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+    }
+    .sub-tab {
+      background: #000000;
+      border: 1px solid var(--line);
+      color: var(--mid);
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 0.73rem;
+      cursor: pointer;
+    }
+    .sub-tab.active {
+      background: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+      font-weight: 700;
+    }
+
+    .sub-pane { display: none; }
+    .sub-pane.active { display: block; }
+
+    .proj-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .proj-2col { grid-template-columns: 1fr; }
+    }
+    .p-card {
+      border: 1px solid var(--line);
+      background: var(--pane);
+      border-radius: 6px;
+      padding: 11px;
+    }
+    .p-name { font-size: 0.78rem; font-weight: 700; color: #ffffff; margin-bottom: 3px; }
+    .p-stack { font-size: 0.65rem; color: var(--mid); margin-bottom: 6px; display: block; }
+    .p-body { font-size: 0.72rem; color: var(--mid); line-height: 1.5; }
+
+    .log-entry {
+      padding: 7px 0;
+      border-bottom: 1px dashed var(--line);
+      font-size: 0.74rem;
+    }
+    .log-entry:last-child { border-bottom: none; }
+
+    .cli-box {
+      background: #000000;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 10px;
+      height: 145px;
+      overflow-y: auto;
+      font-size: 0.73rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      margin-bottom: 8px;
+    }
+    .cli-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .c-btn {
+      background: #000000;
+      border: 1px solid var(--line-hi);
+      color: var(--fg);
+      padding: 4px 9px;
+      border-radius: 4px;
+      font-size: 0.69rem;
+      cursor: pointer;
+    }
+    .c-btn:hover { background: #ffffff; color: #000000; }
+    .cli-form {
+      display: flex;
+      gap: 8px;
+      border: 1px solid var(--line-hi);
+      border-radius: 5px;
+      padding: 6px 10px;
+    }
+    .cli-form input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-size: 0.75rem;
+    }
+
+    /* Bottom horizontal strip: Vinyl + 3-line lyrics */
+    .bottom-strip {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+    @media (max-width: 640px) {
+      .bottom-strip { grid-template-columns: 1fr; }
+    }
+
+    .player-card {
+      border: 1px solid var(--line);
+      background: var(--pane);
+      border-radius: 6px;
+      padding: 12px;
+    }
+    .player-row { display: flex; align-items: center; gap: 12px; }
+    .vinyl {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #18181b 0%, #000000 72%);
+      border: 1px solid var(--line-hi);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .vinyl.spin { animation: spinDisc 5s linear infinite; }
+    @keyframes spinDisc { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .vinyl-art {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid #71717a;
+      filter: grayscale(100%);
+    }
+    .vinyl-pin {
+      position: absolute;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #000000;
+      border: 1px solid #ffffff;
+    }
+    .drawer { display: none; margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--line); }
+    .drawer.open { display: block; }
+    .ctrl-flex { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 7px; }
+    .seek-flex { display: flex; align-items: center; gap: 7px; font-size: 0.67rem; color: var(--mid); margin-bottom: 7px; }
+    .seek-flex input[type="range"] { flex: 1; accent-color: #ffffff; cursor: pointer; }
+    .pl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .pl-btn {
+      background: #000000;
+      border: 1px solid var(--line);
+      color: var(--mid);
+      padding: 4px 7px;
+      border-radius: 4px;
+      font-size: 0.67rem;
+      text-align: left;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pl-btn.active { border-color: #ffffff; color: #ffffff; font-weight: 700; }
+
+    .lyric-card {
+      border: 1px solid var(--line);
+      background: #000000;
+      border-radius: 6px;
+      padding: 12px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .l-hdr { font-size: 0.64rem; color: var(--dim); margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .l-line { font-size: 0.75rem; line-height: 1.58; padding: 2px 0; color: #242424; transition: color 0.2s; }
+    .l-line.active { color: #ffffff; font-weight: 600; }
+    .l-line.active::before { content: "> "; }
+  </style>
+</head>
+<body>
+  <audio id="audio-player" preload="metadata"></audio>
+
+  <div class="ws-shell">
+    <div class="top-bar">
+      <div class="ws-pills">
+        <span class="ws-pill active">1: bio</span>
+        <span class="ws-pill">2: projects</span>
+        <span class="ws-pill">3: log</span>
+        <span class="ws-pill">4: cli</span>
+      </div>
+      <div style="color: var(--mid);">
+        gub@arch — desktop split workspace • views: <span id="views">...</span>
+      </div>
+      <a class="link-pill" href="./index.html"><i class="bi bi-phone"></i> Mobile UI</a>
+    </div>
+
+    <div class="split-main">
+      <!-- Cột trái: Zsh + Fastfetch + htop + Social -->
+      <div class="left-col">
+        <div>
+          <div class="zsh-line">
+            <span class="z-bold">gub</span><span class="z-mid">@</span><span class="z-bold">arch</span>
+            <span class="z-mid">~</span><span class="z-bold">❯</span>
+            <span>fastfetch && htop</span><span class="block-cursor"></span>
+          </div>
+
+          <div class="card" style="margin-bottom: 12px;">
+            <div class="ff-grid">
+              <div class="av-wrap">
+                <img id="discord-av" class="av-img" src="https://github.com/gubby01.png" alt="gub" />
+                <img id="av-decor" class="av-decor" alt="" style="display:none;" />
+                <span id="discord-dot" class="st-dot"></span>
+              </div>
+              <div>
+                <div style="font-weight:700; margin-bottom:4px; font-size:0.78rem;">gub@archlinux</div>
+                <div class="ff-line"><span class="ff-k">os</span><span class="ff-v">Arch Linux / GubOS</span></div>
+                <div class="ff-line"><span class="ff-k">wm</span><span class="ff-v">Hyprland (Wayland)</span></div>
+                <div class="ff-line"><span class="ff-k">shell</span><span class="ff-v">zsh 5.9</span></div>
+                <div class="ff-line"><span class="ff-k">focus</span><span class="ff-v">CyberSec, Linux, Bots</span></div>
+                <div class="ff-line"><span class="ff-k">loc</span><span class="ff-v">Dĩ An, VN</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="font-size:0.7rem; color:var(--mid); margin-bottom:8px;">htop — mental &amp; state monitor</div>
+            <div class="htop-row">
+              <div class="htop-head"><span>SOCIAL_BATTERY</span><span style="color:var(--mid);">20% [Solitude]</span></div>
+              <div class="bar-bg"><div class="bar-fg" style="width:20%;"></div></div>
+            </div>
+            <div class="htop-row">
+              <div class="htop-head"><span>MENTAL_STABILITY</span><span style="color:var(--mid);">62% [Quiet]</span></div>
+              <div class="bar-bg"><div class="bar-fg" style="width:62%;"></div></div>
+            </div>
+            <div class="htop-row">
+              <div class="htop-head"><span>CYBER_FOCUS</span><span style="color:var(--mid);">89% [Deep Work]</span></div>
+              <div class="bar-bg"><div class="bar-fg" style="width:89%;"></div></div>
+            </div>
+            <div class="htop-row">
+              <div class="htop-head"><span>VIBE_SYNC</span><span style="color:var(--mid);">95% [Night]</span></div>
+              <div class="bar-bg"><div class="bar-fg" style="width:95%;"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="social-row">
+          <a class="soc-link" href="https://discord.gg/93wrVgGk" target="_blank"><i class="fa-brands fa-discord"></i>discord</a>
+          <a class="soc-link" href="https://www.facebook.com/share/19e21XrTYg/" target="_blank"><i class="fa-brands fa-facebook"></i>fb</a>
+          <a class="soc-link" href="https://www.tiktok.com/@lunyy_.gub?_r=1&_t=ZS-9Bym1zXPiZY" target="_blank"><i class="fa-brands fa-tiktok"></i>tiktok</a>
+          <a class="soc-link" href="https://www.roblox.com/share?code=ec265bcaf6e8dc4aa42b7c685daa7f42&type=Profile&source=ProfileShare&stamp=1796491439614" target="_blank"><i class="fa-solid fa-gamepad"></i>roblox</a>
+        </div>
+      </div>
+
+      <!-- Cột phải: Sub-tabs (Projects / History / CLI) + Player & Lyrics ngang -->
+      <div class="right-col">
+        <div>
+          <div class="sub-tabs">
+            <button class="sub-tab active" data-sub="projects" onclick="openSub('projects')">~/Projects</button>
+            <button class="sub-tab" data-sub="history" onclick="openSub('history')">~/History</button>
+            <button class="sub-tab" data-sub="cli" onclick="openSub('cli')">~/CLI</button>
+          </div>
+
+          <div class="sub-pane active" id="sub-projects" style="margin-top: 12px;">
+            <div class="proj-2col">
+              <div class="p-card">
+                <div class="p-name">GubOS</div>
+                <span class="p-stack">Arch ISO • mkarchiso • Calamares</span>
+                <div class="p-body">Bản phân phối dựa trên Arch với KDE Plasma / Hyprland và cấu hình hardening mặc định.</div>
+              </div>
+              <div class="p-card">
+                <div class="p-name">gub-bot</div>
+                <span class="p-stack">Python • discord.py • Async DB</span>
+                <div class="p-body">Bot Discord xử lý slash commands, hệ thống kinh tế và lưu trữ dữ liệu bất đồng bộ.</div>
+              </div>
+              <div class="p-card">
+                <div class="p-name">my-cli-agent</div>
+                <span class="p-stack">CLI • Automation • API</span>
+                <div class="p-body">Trợ lý dòng lệnh hỗ trợ tự động hóa script, quản trị Linux và gọi API nhanh.</div>
+              </div>
+              <div class="p-card">
+                <div class="p-name">Root_clan</div>
+                <span class="p-stack">Community • Elo System</span>
+                <div class="p-body">Hệ thống quản lý clan, xếp hạng Elo và xác thực trận đấu cho cộng đồng ROOT.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-pane" id="sub-history" style="margin-top: 12px;">
+            <div class="card">
+              <div class="log-entry"><span class="z-bold">* 9f4e2a1</span> <span class="z-mid">[2026-12]</span> — Tách giao diện đen trắng cho Mobile &amp; Desktop</div>
+              <div class="log-entry"><span class="z-bold">* 7c1b8d4</span> <span class="z-mid">[2026-11]</span> — Dựng ISO GubOS với mkarchiso, Calamares &amp; Hyprland</div>
+              <div class="log-entry"><span class="z-bold">* 5a09e3f</span> <span class="z-mid">[2026-10]</span> — Hoàn thiện Elo ranking &amp; 18 slash commands cho Root_clan</div>
+              <div class="log-entry"><span class="z-bold">* 3d82c10</span> <span class="z-mid">[2026-09]</span> — Chuyển sang bare-metal Arch Linux + Wayland</div>
+              <div class="log-entry"><span class="z-bold">* 1e40b77</span> <span class="z-mid">[2024-2026]</span> — Bắt đầu vọc Linux CLI, Python &amp; lab CyberSec</div>
+            </div>
+          </div>
+
+          <div class="sub-pane" id="sub-cli" style="margin-top: 12px;">
+            <div class="cli-box" id="cli-out">GUB Desktop CLI — gõ 'help' hoặc bấm nút lệnh.</div>
+            <div class="cli-bar">
+              <button class="c-btn" onclick="runCmd('help')">help</button>
+              <button class="c-btn" onclick="runCmd('tree')">tree</button>
+              <button class="c-btn" onclick="runCmd('/etc/os-release')">os-release</button>
+              <button class="c-btn" onclick="runCmd('fortune')">fortune</button>
+              <button class="c-btn" onclick="runCmd('sudo apt install gub')">apt install gub</button>
+              <button class="c-btn" onclick="runCmd('clear')">clear</button>
+            </div>
+            <div class="cli-form">
+              <span class="z-bold">❯</span>
+              <input type="text" id="cli-in" placeholder="nhập lệnh rồi bấm Enter..." onkeydown="if(event.key==='Enter') handleInput()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="bottom-strip">
+          <div class="player-card">
+            <div class="player-row">
+              <div class="vinyl" id="vinyl" onclick="toggleDrawer()" title="Bấm vào đĩa để mở/ẩn điều khiển">
+                <img class="vinyl-art" id="vinyl-art" alt="cover" />
+                <span class="vinyl-pin"></span>
+              </div>
+              <div style="flex:1; min-width:0; cursor:pointer;" onclick="toggleDrawer()">
+                <div id="track-title" style="font-size:0.78rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Palace (Slowed + Reverb)</div>
+                <div id="track-artist" style="font-size:0.69rem; color:var(--mid); margin-top:2px;">ADTurnUp • Paused</div>
+                <div id="drawer-hint" style="font-size:0.64rem; color:var(--mid); margin-top:3px;">[ bấm vào đĩa để mở/ẩn điều khiển ]</div>
+              </div>
+            </div>
+            <div class="drawer" id="drawer">
+              <div class="ctrl-flex">
+                <button class="c-btn" onclick="prevTrack()"><i class="bi bi-skip-start-fill"></i></button>
+                <button class="c-btn" onclick="seekOffset(-10)">-10s</button>
+                <button class="c-btn" onclick="togglePlayPause()" id="play-pause-btn"><i class="bi bi-play-fill"></i> Phát</button>
+                <button class="c-btn" onclick="seekOffset(10)">+10s</button>
+                <button class="c-btn" onclick="nextTrack()"><i class="bi bi-skip-end-fill"></i></button>
+              </div>
+              <div class="seek-flex">
+                <span id="time-cur">0:00</span>
+                <input type="range" id="seek-slider" min="0" max="100" value="0" oninput="manualSeek(this.value)" />
+                <span id="time-dur">0:00</span>
+              </div>
+              <div class="pl-grid" id="playlist-ui"></div>
+            </div>
+          </div>
+
+          <div class="lyric-card">
+            <div class="l-hdr"><span>LYRICS</span><span id="lyric-tag">palace</span></div>
+            <div class="l-line active" id="lyric-0">...</div>
+            <div class="l-line" id="lyric-1">...</div>
+            <div class="l-line" id="lyric-2">...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const IMG_EXTS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+    function resolveSmartImage(imgEl, baseName, fallbackUrl) {
+      let idx = 0;
+      function tryNext() {
+        if (idx >= IMG_EXTS.length) {
+          if (fallbackUrl) { imgEl.onerror = null; imgEl.src = fallbackUrl; imgEl.style.display = ''; }
+          else { imgEl.style.display = 'none'; }
+          return;
+        }
+        const cand = `./${baseName}.${IMG_EXTS[idx++]}`;
+        imgEl.onload = () => { imgEl.style.display = ''; };
+        imgEl.onerror = tryNext;
+        imgEl.src = cand;
+      }
+      tryNext();
+    }
+    resolveSmartImage(document.getElementById('av-decor'), 'avatar-decor', null);
+
+    function openSub(name) {
+      document.querySelectorAll('.sub-tab').forEach(b => b.classList.toggle('active', b.dataset.sub === name));
+      document.querySelectorAll('.sub-pane').forEach(p => p.classList.toggle('active', p.id === `sub-${name}`));
+    }
+
+    const playlist = [
+      {
+        title: 'Palace (Slowed + Reverb)', artist: 'ADTurnUp', tag: 'palace',
+        audio: './palace.mp3', coverBase: 'palace',
+        fallbackCover: 'https://i.ytimg.com/vi/DtgH5xZPg1o/hqdefault.jpg',
+        lines: [
+          'Slowed echoes inside a quiet room at midnight',
+          'Let the reverb drift past every heavy thought',
+          'Still breathing steady in the dark'
+        ]
+      },
+      {
+        title: 'worry', artist: 'worry', tag: 'worry',
+        audio: './worry.mp3', coverBase: 'worry',
+        fallbackCover: 'https://i.ytimg.com/vi/5qap5aO4i9A/hqdefault.jpg',
+        lines: [
+          'Why do we worry over things that never even happen',
+          'Mind racing through the static while the screen glows',
+          'Take a breath, let the noise fade out'
+        ]
+      },
+      {
+        title: 'Earrings', artist: 'Malcolm Todd', tag: 'earrings',
+        audio: './earrings.mp3', coverBase: 'earrings',
+        fallbackCover: 'https://i.ytimg.com/vi/jfKfPfyJRdk/hqdefault.jpg',
+        lines: [
+          'Soft melodies catching every little detail',
+          'Simple moments that stay stuck in your head',
+          'Easy rhythm for late-night thoughts'
+        ]
+      },
+      {
+        title: 'Ice', artist: 'ZERTAL', tag: 'ice',
+        audio: './ice.mp3', coverBase: 'ice',
+        fallbackCover: 'https://i.ytimg.com/vi/rUxyKA_-grg/hqdefault.jpg',
+        lines: [
+          'Cold calm cutting straight through the rush',
+          'Sharp focus when everything else goes quiet',
+          'Locked in until the clock turns over'
+        ]
+      }
+    ];
+
+    let curTrack = 0, activeLyricIdx = 0;
+    const audio = document.getElementById('audio-player');
+    const vinyl = document.getElementById('vinyl');
+    const vinylArt = document.getElementById('vinyl-art');
+    const drawer = document.getElementById('drawer');
+    const playPauseBtn = document.getElementById('play-pause-btn');
+    const seekSlider = document.getElementById('seek-slider');
+    audio.volume = 0.55;
+
+    function renderLyrics(idx) {
+      const t = playlist[curTrack];
+      document.getElementById('lyric-tag').textContent = t.tag;
+      for (let k = 0; k < 3; k++) {
+        const el = document.getElementById(`lyric-${k}`);
+        el.textContent = t.lines[k] || '';
+        el.classList.toggle('active', k === idx);
+      }
+    }
+
+    function renderPlaylist() {
+      document.getElementById('playlist-ui').innerHTML = playlist.map((item, i) => `
+        <button class="pl-btn ${i === curTrack ? 'active' : ''}" onclick="loadTrack(${i}, true)">${i + 1}. ${item.title}</button>
+      `).join('');
+    }
+
+    function loadTrack(idx, autoPlay) {
+      curTrack = (idx + playlist.length) % playlist.length;
+      activeLyricIdx = 0;
+      const t = playlist[curTrack];
+      audio.src = t.audio;
+      document.getElementById('track-title').textContent = t.title;
+      resolveSmartImage(vinylArt, t.coverBase, t.fallbackCover);
+      renderLyrics(0);
+      renderPlaylist();
+      updatePlayerUI();
+      if (autoPlay) audio.play().then(updatePlayerUI).catch(() => {});
+    }
+
+    function nextTrack() { loadTrack(curTrack + 1, true); }
+    function prevTrack() { loadTrack(curTrack - 1, true); }
+
+    function toggleDrawer() {
+      drawer.classList.toggle('open');
+      document.getElementById('drawer-hint').textContent = drawer.classList.contains('open')
+        ? '[ bấm lại vào đĩa để ẩn điều khiển ]'
+        : '[ bấm vào đĩa để mở/ẩn điều khiển ]';
+    }
+
+    function updatePlayerUI() {
+      const playing = !audio.paused;
+      const t = playlist[curTrack];
+      vinyl.classList.toggle('spin', playing);
+      document.getElementById('track-artist').textContent = `${t.artist} • ${playing ? 'Playing' : 'Paused'}`;
+      playPauseBtn.innerHTML = playing ? '<i class="bi bi-pause-fill"></i> Dừng' : '<i class="bi bi-play-fill"></i> Phát';
+    }
+
+    function togglePlayPause() {
+      if (audio.paused) audio.play().then(updatePlayerUI).catch(() => {});
+      else { audio.pause(); updatePlayerUI(); }
+    }
+
+    function seekOffset(sec) {
+      if (!isFinite(audio.duration)) return;
+      audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + sec));
+    }
+
+    function manualSeek(val) {
+      if (!isFinite(audio.duration)) return;
+      audio.currentTime = (val / 100) * audio.duration;
+    }
+
+    function fmtSec(s) {
+      if (!isFinite(s) || s < 0) return '0:00';
+      const m = Math.floor(s / 60), r = Math.floor(s % 60);
+      return `${m}:${r < 10 ? '0' : ''}${r}`;
+    }
+
+    audio.addEventListener('loadedmetadata', () => { document.getElementById('time-dur').textContent = fmtSec(audio.duration); });
+    audio.addEventListener('timeupdate', () => {
+      document.getElementById('time-cur').textContent = fmtSec(audio.currentTime);
+      if (isFinite(audio.duration) && audio.duration > 0) {
+        const ratio = audio.currentTime / audio.duration;
+        seekSlider.value = Math.floor(ratio * 100);
+        const nextLine = ratio < 0.34 ? 0 : (ratio < 0.67 ? 1 : 2);
+        if (nextLine !== activeLyricIdx) { activeLyricIdx = nextLine; renderLyrics(activeLyricIdx); }
+      }
+    });
+    audio.addEventListener('ended', nextTrack);
+    audio.addEventListener('play', updatePlayerUI);
+    audio.addEventListener('pause', updatePlayerUI);
+    loadTrack(0, false);
+
+    const quotes = ['"Everything is a file."', '"I use Arch btw."', '"Quiet mind, sharp packets."'];
+    function runCmd(raw) {
+      const cmd = raw.trim(), out = document.getElementById('cli-out');
+      if (!cmd) return;
+      if (cmd === 'clear') { out.textContent = ''; return; }
+      let resp = '';
+      if (cmd === 'help') resp = 'Commands: help, tree, /etc/os-release, fortune, sudo apt install gub, clear';
+      else if (cmd.startsWith('tree')) resp = '/home/gubb/Projects\n├── GubOS\n├── gub-bot\n├── my-cli-agent\n└── Root_clan';
+      else if (cmd.includes('os-release')) resp = 'NAME="GubOS"\nID=gub\nBASED_ON="Arch Linux"';
+      else if (cmd === 'fortune') resp = quotes[Math.floor(Math.random() * quotes.length)];
+      else if (cmd === 'sudo apt install gub') resp = 'Package not found.\nDid you mean: pacman -S gubos ?';
+      else resp = `zsh: command not found: ${cmd}`;
+      out.textContent += `\n❯ ${cmd}\n${resp}\n`;
+      out.scrollTop = out.scrollHeight;
+    }
+    function handleInput() { const inp = document.getElementById('cli-in'); runCmd(inp.value); inp.value = ''; }
+
+    fetch('https://api.counterapi.dev/v1/gubby01-github-io/visits/up')
+      .then(r => r.json()).then(d => { document.getElementById('views').textContent = d.count || 1; })
+      .catch(() => { document.getElementById('views').textContent = '1'; });
+
+    const DISCORD_ID = '1506249037853102121';
+    async function syncDiscord() {
+      try {
+        const r = await fetch(`https://api.lanyard.rest/v1/users/${DISCORD_ID}`);
+        const { data } = await r.json();
+        const dotMap = { online: '#ffffff', idle: '#a1a1aa', dnd: '#71717a', offline: '#3f3f46' };
+        document.getElementById('discord-dot').style.background = dotMap[data.discord_status] || '#52525b';
+        if (data.discord_user && data.discord_user.avatar) {
+          document.getElementById('discord-av').src = `https://cdn.discordapp.com/avatars/${DISCORD_ID}/${data.discord_user.avatar}.png?size=256`;
+        }
+      } catch (e) {}
+    }
+    syncDiscord();
+    setInterval(syncDiscord, 15000);
+  </script>
+</body>
+</html>
