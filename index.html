@@ -4,6 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>gub@arch: ~</title>
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('view') === 'mobile') {
+        sessionStorage.setItem('gub_force_ui', 'mobile');
+      } else if (params.get('view') === 'auto') {
+        sessionStorage.removeItem('gub_force_ui');
+      }
+      if (sessionStorage.getItem('gub_force_ui') !== 'mobile' && window.innerWidth >= 820) {
+        window.location.replace('./desktop.html');
+      }
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet" />
@@ -186,7 +199,6 @@
       margin-bottom: 11px;
     }
 
-    /* Fastfetch */
     .ff-wrap {
       display: grid;
       grid-template-columns: 74px 1fr;
@@ -199,7 +211,6 @@
       border-radius: 6px;
       object-fit: cover;
       border: 1px solid var(--line-hi);
-      filter: grayscale(100%) contrast(1.08);
     }
     .av-decor {
       position: absolute;
@@ -216,7 +227,7 @@
       width: 11px;
       height: 11px;
       border-radius: 50%;
-      background: #a1a1aa;
+      background: #22c55e;
       border: 2px solid #000000;
     }
     .ff-rows { font-size: clamp(0.67rem, 2.1vw, 0.73rem); line-height: 1.58; }
@@ -225,7 +236,6 @@
     .ff-key { color: var(--fg-mid); min-width: 58px; }
     .ff-val { color: #ffffff; }
 
-    /* htop */
     .htop-top {
       display: flex;
       justify-content: space-between;
@@ -255,7 +265,6 @@
     }
     .stat-fill { height: 100%; background: #e4e4e7; }
 
-    /* Projects */
     .proj-card {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -282,7 +291,6 @@
     }
     .proj-desc { font-size: clamp(0.66rem, 2vw, 0.71rem); color: var(--fg-mid); line-height: 1.48; }
 
-    /* History */
     .log-item {
       padding: 6px 0;
       border-bottom: 1px dashed var(--line);
@@ -293,7 +301,6 @@
     .log-date { color: var(--fg-mid); }
     .log-msg { color: var(--fg); display: block; margin-top: 2px; }
 
-    /* CLI */
     .cli-output {
       background: #000000;
       border: 1px solid var(--line);
@@ -334,7 +341,6 @@
       font-size: 0.74rem;
     }
 
-    /* Social Dock */
     .social-dock {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -356,7 +362,6 @@
     }
     .soc-btn:hover { background: #ffffff; color: #000000; border-color: #ffffff; }
 
-    /* Vinyl Player */
     .player-box {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -383,12 +388,11 @@
     @keyframes spinDisc { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
     .vinyl-art {
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       object-fit: cover;
       border: 1px solid #71717a;
-      filter: grayscale(100%);
     }
     .vinyl-pin {
       position: absolute;
@@ -469,7 +473,6 @@
       font-weight: 600;
     }
 
-    /* Ô 3 dòng lyrics: dòng hiện tại sáng trắng, dòng qua / sắp tới tối */
     .lyric-box {
       background: #000000;
       border: 1px solid var(--line);
@@ -509,7 +512,7 @@
         <button class="btn-mono primary" onclick="launchTerminal()">
           <i class="bi bi-terminal-fill"></i> ./enter.sh
         </button>
-        <a class="btn-mono" href="./desktop.html"><i class="bi bi-window-sidebar"></i> Desktop UI</a>
+        <a class="btn-mono" href="./desktop.html?view=desktop"><i class="bi bi-window-sidebar"></i> Desktop UI</a>
       </div>
     </div>
   </div>
@@ -524,7 +527,7 @@
         <span class="dot"></span>
       </div>
       <span>zsh — gub@arch [mobile]</span>
-      <a class="btn-mono" style="padding: 2px 7px; font-size: 0.62rem;" href="./desktop.html">Desktop</a>
+      <a class="btn-mono" style="padding: 2px 7px; font-size: 0.62rem;" href="./desktop.html?view=desktop">Desktop</a>
     </div>
 
     <div class="nav-tabs">
@@ -677,25 +680,25 @@
 
   <script>
     const IMG_EXTS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
-    function resolveSmartImage(imgEl, baseName, fallbackUrl) {
+    function resolveSmartImage(imgEl, candidates, fallbackUrl) {
       let idx = 0;
       function tryNext() {
-        if (idx >= IMG_EXTS.length) {
+        if (idx >= candidates.length) {
           if (fallbackUrl) { imgEl.onerror = null; imgEl.src = fallbackUrl; imgEl.style.display = ''; }
           else { imgEl.style.display = 'none'; }
           return;
         }
-        const cand = `./${baseName}.${IMG_EXTS[idx++]}`;
+        const cand = candidates[idx++];
         imgEl.onload = () => { imgEl.style.display = ''; };
         imgEl.onerror = tryNext;
         imgEl.src = cand;
       }
       tryNext();
     }
-    resolveSmartImage(document.getElementById('av-decor'), 'avatar-decor', null);
+    resolveSmartImage(document.getElementById('av-decor'), IMG_EXTS.map(ext => `./avatar-decor.${ext}`), null);
 
     const bootLines = [
-      '<span class="boot-ok">[ OK ]</span> Booting gub@arch monochrome...',
+      '<span class="boot-ok">[ OK ]</span> Booting gub@arch terminal...',
       '<span class="boot-ok">[ OK ]</span> Loading /home/gubb/Projects...',
       '<span class="boot-ok">[ OK ]</span> Audio &amp; Lanyard ready.'
     ];
@@ -722,7 +725,8 @@
     const playlist = [
       {
         title: 'Palace (Slowed + Reverb)', artist: 'ADTurnUp', tag: 'palace',
-        audio: './palace.mp3', coverBase: 'palace',
+        audio: './palace.mp3',
+        coverCandidates: [...IMG_EXTS.map(ext => `./palace.${ext}`), ...IMG_EXTS.map(ext => `./cover.${ext}`)],
         fallbackCover: 'https://i.ytimg.com/vi/DtgH5xZPg1o/hqdefault.jpg',
         lines: [
           'Slowed echoes inside a quiet room at midnight',
@@ -732,7 +736,8 @@
       },
       {
         title: 'worry', artist: 'worry', tag: 'worry',
-        audio: './worry.mp3', coverBase: 'worry',
+        audio: './worry.mp3',
+        coverCandidates: IMG_EXTS.map(ext => `./worry.${ext}`),
         fallbackCover: 'https://i.ytimg.com/vi/5qap5aO4i9A/hqdefault.jpg',
         lines: [
           'Why do we worry over things that never even happen',
@@ -742,7 +747,8 @@
       },
       {
         title: 'Earrings', artist: 'Malcolm Todd', tag: 'earrings',
-        audio: './earrings.mp3', coverBase: 'earrings',
+        audio: './earrings.mp3',
+        coverCandidates: IMG_EXTS.map(ext => `./earrings.${ext}`),
         fallbackCover: 'https://i.ytimg.com/vi/jfKfPfyJRdk/hqdefault.jpg',
         lines: [
           'Soft melodies catching every little detail',
@@ -752,7 +758,8 @@
       },
       {
         title: 'Ice', artist: 'ZERTAL', tag: 'ice',
-        audio: './ice.mp3', coverBase: 'ice',
+        audio: './ice.mp3',
+        coverCandidates: IMG_EXTS.map(ext => `./ice.${ext}`),
         fallbackCover: 'https://i.ytimg.com/vi/rUxyKA_-grg/hqdefault.jpg',
         lines: [
           'Cold calm cutting straight through the rush',
@@ -793,7 +800,7 @@
       const t = playlist[curTrack];
       audio.src = t.audio;
       document.getElementById('track-title').textContent = t.title;
-      resolveSmartImage(vinylArt, t.coverBase, t.fallbackCover);
+      resolveSmartImage(vinylArt, t.coverCandidates, t.fallbackCover);
       renderLyricBox(0);
       renderPlaylist();
       updatePlayerUI();
@@ -880,8 +887,8 @@
       try {
         const r = await fetch(`https://api.lanyard.rest/v1/users/${DISCORD_ID}`);
         const { data } = await r.json();
-        const dotMap = { online: '#ffffff', idle: '#a1a1aa', dnd: '#71717a', offline: '#3f3f46' };
-        document.getElementById('discord-dot').style.background = dotMap[data.discord_status] || '#52525b';
+        const dotMap = { online: '#22c55e', idle: '#eab308', dnd: '#ef4444', offline: '#71717a' };
+        document.getElementById('discord-dot').style.background = dotMap[data.discord_status] || '#22c55e';
         if (data.discord_user && data.discord_user.avatar) {
           document.getElementById('discord-av').src = `https://cdn.discordapp.com/avatars/${DISCORD_ID}/${data.discord_user.avatar}.png?size=256`;
         }
