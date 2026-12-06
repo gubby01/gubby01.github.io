@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>gub@arch: ~</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <style>
+    @font-face {
+      font-family: 'NerdSymbols';
+      src: url('https://cdn.jsdelivr.net/gh/ryanoasis/nerd-fonts@v3.2.1/patched-fonts/NerdFontsSymbolsOnly/SymbolsNerdFontMono-Regular.ttf') format('truetype');
+      font-display: swap;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'JetBrains Mono', 'NerdSymbols', 'Noto Sans Symbols 2', monospace;
+    }
+
+    :root {
+      --bg: #000000;
+      --surface: #050505;
+      --line: #1f1f1f;
+      --line-hi: #3a3a3a;
+      --fg: #f4f4f5;
+      --fg-mid: #a1a1aa;
+      --fg-dim: #52525b;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 18px 12px 40px;
+    }
+
+    #boot-screen {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      z-index: 9999;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #boot-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .boot-box {
+      width: 100%;
+      max-width: 440px;
+      border: 1px solid var(--line-hi);
+      background: #000000;
+      border-radius: 6px;
+      padding: 14px;
+      font-size: clamp(0.72rem, 2.2vw, 0.78rem);
+      line-height: 1.65;
+    }
+    .boot-log { color: var(--fg-mid); min-height: 95px; }
+    .boot-ok { color: #ffffff; font-weight: 700; }
+    .boot-actions {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .btn-mono {
+      background: #000000;
+      border: 1px solid var(--line-hi);
+      color: var(--fg);
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-mono:hover, .btn-mono.primary {
+      background: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+      font-weight: 600;
+    }
+
+    .block-cursor {
+      display: inline-block;
+      width: 8px;
+      height: 1.05em;
+      background: #ffffff;
+      vertical-align: -0.15em;
+      margin-left: 3px;
+      animation: blink 1s steps(1, end) infinite;
+    }
+    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+    .term-window {
+      width: 100%;
+      max-width: 500px;
+      background: #000000;
+      border: 1px solid var(--line-hi);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .titlebar {
+      background: #050505;
+      border-bottom: 1px solid var(--line);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: clamp(0.66rem, 2vw, 0.73rem);
+      color: var(--fg-mid);
+    }
+    .dots { display: flex; gap: 5px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #71717a; background: transparent; }
+    .dot.filled { background: #d4d4d8; border-color: #d4d4d8; }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--line);
+      background: #000000;
+    }
+    .nav-tab {
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--line);
+      border-bottom: 2px solid transparent;
+      color: var(--fg-mid);
+      padding: 9px 4px;
+      font-size: clamp(0.64rem, 1.9vw, 0.72rem);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .nav-tab:last-child { border-right: none; }
+    .nav-tab.active {
+      color: #ffffff;
+      background: #0a0a0a;
+      border-bottom-color: #ffffff;
+      font-weight: 700;
+    }
+
+    .term-content { padding: 14px; }
+
+    .zsh-prompt {
+      font-size: clamp(0.7rem, 2.2vw, 0.77rem);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .z-user { color: #ffffff; font-weight: 700; }
+    .z-sep { color: var(--fg-dim); }
+    .z-host { color: #d4d4d8; font-weight: 600; }
+    .z-path { color: var(--fg-mid); }
+    .z-arrow { color: #ffffff; font-weight: 700; margin: 0 2px; }
+    .z-cmd { color: #ffffff; }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 11px;
+      margin-bottom: 11px;
+    }
+
+    /* Fastfetch */
+    .ff-wrap {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+    .av-frame { position: relative; width: 74px; height: 74px; }
+    .av-img {
+      width: 74px; height: 74px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid var(--line-hi);
+      filter: grayscale(100%) contrast(1.08);
+    }
+    .av-decor {
+      position: absolute;
+      inset: -6px;
+      width: calc(100% + 12px);
+      height: calc(100% + 12px);
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .discord-dot {
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #a1a1aa;
+      border: 2px solid #000000;
+    }
+    .ff-rows { font-size: clamp(0.67rem, 2.1vw, 0.73rem); line-height: 1.58; }
+    .ff-head { color: #ffffff; font-weight: 700; margin-bottom: 2px; }
+    .ff-item { display: flex; gap: 8px; }
+    .ff-key { color: var(--fg-mid); min-width: 58px; }
+    .ff-val { color: #ffffff; }
+
+    /* htop */
+    .htop-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: clamp(0.64rem, 1.9vw, 0.69rem);
+      color: var(--fg-mid);
+      margin-bottom: 8px;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed var(--line);
+    }
+    .stat-row { margin-bottom: 8px; }
+    .stat-row:last-child { margin-bottom: 0; }
+    .stat-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: clamp(0.64rem, 1.9vw, 0.69rem);
+      margin-bottom: 3px;
+    }
+    .stat-name { color: #ffffff; }
+    .stat-state { color: var(--fg-mid); text-align: right; }
+    .stat-bar {
+      height: 8px;
+      background: #000000;
+      border: 1px solid var(--line-hi);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .stat-fill { height: 100%; background: #e4e4e7; }
+
+    /* Projects */
+    .proj-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px 11px;
+      margin-bottom: 8px;
+    }
+    .proj-card:last-child { margin-bottom: 0; }
+    .proj-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .proj-title { font-size: clamp(0.72rem, 2.2vw, 0.77rem); font-weight: 700; color: #ffffff; }
+    .proj-tag {
+      font-size: 0.62rem;
+      padding: 2px 6px;
+      border: 1px solid var(--line-hi);
+      border-radius: 3px;
+      color: var(--fg-mid);
+      white-space: nowrap;
+    }
+    .proj-desc { font-size: clamp(0.66rem, 2vw, 0.71rem); color: var(--fg-mid); line-height: 1.48; }
+
+    /* History */
+    .log-item {
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--line);
+      font-size: clamp(0.66rem, 2vw, 0.72rem);
+    }
+    .log-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .log-hash { color: #ffffff; font-weight: 700; }
+    .log-date { color: var(--fg-mid); }
+    .log-msg { color: var(--fg); display: block; margin-top: 2px; }
+
+    /* CLI */
+    .cli-output {
+      background: #000000;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 9px;
+      height: 155px;
+      overflow-y: auto;
+      font-size: clamp(0.66rem, 2vw, 0.72rem);
+      line-height: 1.5;
+      margin-bottom: 8px;
+      white-space: pre-wrap;
+    }
+    .cli-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+    .chip {
+      background: #000000;
+      border: 1px solid var(--line-hi);
+      color: var(--fg);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.66rem;
+      cursor: pointer;
+    }
+    .chip:hover { background: #ffffff; color: #000000; }
+    .cli-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--line-hi);
+      border-radius: 5px;
+      padding: 6px 9px;
+    }
+    .cli-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-size: 0.74rem;
+    }
+
+    /* Social Dock */
+    .social-dock {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 11px;
+    }
+    .soc-btn {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 7px 4px;
+      color: var(--fg);
+      text-decoration: none;
+      font-size: clamp(0.64rem, 1.9vw, 0.71rem);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .soc-btn:hover { background: #ffffff; color: #000000; border-color: #ffffff; }
+
+    /* Vinyl Player */
+    .player-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 11px;
+      margin-bottom: 9px;
+    }
+    .player-top { display: flex; align-items: center; gap: 12px; }
+    .vinyl {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #18181b 0%, #000000 72%);
+      border: 1px solid var(--line-hi);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .vinyl:hover { border-color: #ffffff; }
+    .vinyl.spin { animation: spinDisc 5s linear infinite; }
+    @keyframes spinDisc { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .vinyl-art {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid #71717a;
+      filter: grayscale(100%);
+    }
+    .vinyl-pin {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #000000;
+      border: 1px solid #ffffff;
+    }
+    .track-info { flex: 1; min-width: 0; cursor: pointer; }
+    .track-title {
+      font-size: clamp(0.72rem, 2.2vw, 0.77rem);
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .track-artist { font-size: clamp(0.64rem, 1.9vw, 0.69rem); color: var(--fg-mid); margin-top: 2px; }
+    .track-hint { font-size: 0.63rem; color: var(--fg-mid); margin-top: 3px; }
+
+    .player-drawer {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line);
+    }
+    .player-drawer.open { display: block; }
+    .ctrl-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .p-btn {
+      background: #000000;
+      border: 1px solid var(--line-hi);
+      color: var(--fg);
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-size: 0.69rem;
+      cursor: pointer;
+    }
+    .p-btn:hover { background: #ffffff; color: #000000; }
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.66rem;
+      color: var(--fg-mid);
+      margin-bottom: 8px;
+    }
+    .progress-wrap input[type="range"] {
+      flex: 1;
+      accent-color: #ffffff;
+      cursor: pointer;
+    }
+    .playlist-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .pl-item {
+      background: #000000;
+      border: 1px solid var(--line);
+      color: var(--fg-mid);
+      border-radius: 4px;
+      padding: 5px 7px;
+      font-size: 0.66rem;
+      text-align: left;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pl-item.active {
+      border-color: #ffffff;
+      color: #ffffff;
+      background: #0f0f0f;
+      font-weight: 600;
+    }
+
+    /* Ô 3 dòng lyrics: dòng hiện tại sáng trắng, dòng qua / sắp tới tối */
+    .lyric-box {
+      background: #000000;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 9px 11px;
+    }
+    .lyric-hdr {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.62rem;
+      color: var(--fg-dim);
+      margin-bottom: 5px;
+    }
+    .lyric-line {
+      font-size: clamp(0.69rem, 2.1vw, 0.77rem);
+      line-height: 1.55;
+      padding: 2px 0;
+      color: #242424;
+      transition: color 0.2s ease;
+    }
+    .lyric-line.active {
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .lyric-line.active::before {
+      content: "> ";
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="boot-screen">
+    <div class="boot-box">
+      <div class="boot-log" id="boot-log"></div>
+      <div class="boot-actions">
+        <button class="btn-mono primary" onclick="launchTerminal()">
+          <i class="bi bi-terminal-fill"></i> ./enter.sh
+        </button>
+        <a class="btn-mono" href="./desktop.html"><i class="bi bi-window-sidebar"></i> Desktop UI</a>
+      </div>
+    </div>
+  </div>
+
+  <audio id="audio-player" preload="metadata"></audio>
+
+  <div class="term-window">
+    <div class="titlebar">
+      <div class="dots">
+        <span class="dot filled"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+      </div>
+      <span>zsh — gub@arch [mobile]</span>
+      <a class="btn-mono" style="padding: 2px 7px; font-size: 0.62rem;" href="./desktop.html">Desktop</a>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-tab="bio" onclick="switchTab('bio', 'fastfetch && htop')">~/bio</button>
+      <button class="nav-tab" data-tab="projects" onclick="switchTab('projects', 'ls ~/Projects')">~/proj</button>
+      <button class="nav-tab" data-tab="history" onclick="switchTab('history', 'git log -n 5')">~/log</button>
+      <button class="nav-tab" data-tab="cli" onclick="switchTab('cli', './shell.sh')">~/cli</button>
+    </div>
+
+    <div class="term-content">
+      <div class="zsh-prompt">
+        <span class="z-user">gub</span><span class="z-sep">@</span><span class="z-host">arch</span>
+        <span class="z-path" id="prompt-dir">~/bio</span><span class="z-arrow">❯</span>
+        <span class="z-cmd" id="prompt-cmd">fastfetch && htop</span><span class="block-cursor"></span>
+      </div>
+
+      <div class="tab-pane active" id="tab-bio">
+        <div class="box">
+          <div class="ff-wrap">
+            <div class="av-frame">
+              <img id="discord-av" class="av-img" src="https://github.com/gubby01.png" alt="gub" />
+              <img id="av-decor" class="av-decor" alt="" style="display:none;" />
+              <span id="discord-dot" class="discord-dot"></span>
+            </div>
+            <div class="ff-rows">
+              <div class="ff-head">gub@archlinux</div>
+              <div class="ff-item"><span class="ff-key">os</span><span class="ff-val">Arch / GubOS</span></div>
+              <div class="ff-item"><span class="ff-key">wm</span><span class="ff-val">Hyprland</span></div>
+              <div class="ff-item"><span class="ff-key">shell</span><span class="ff-val">zsh 5.9</span></div>
+              <div class="ff-item"><span class="ff-key">focus</span><span class="ff-val">CyberSec, Bots</span></div>
+              <div class="ff-item"><span class="ff-key">loc</span><span class="ff-val">Dĩ An, VN</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="htop-top">
+            <span>htop — state monitor</span>
+            <span>views: <span id="views">...</span></span>
+          </div>
+          <div class="stat-row">
+            <div class="stat-meta"><span class="stat-name">SOCIAL_BATTERY</span><span class="stat-state">20% [Solitude]</span></div>
+            <div class="stat-bar"><div class="stat-fill" style="width: 20%;"></div></div>
+          </div>
+          <div class="stat-row">
+            <div class="stat-meta"><span class="stat-name">MENTAL_STABILITY</span><span class="stat-state">62% [Quiet]</span></div>
+            <div class="stat-bar"><div class="stat-fill" style="width: 62%;"></div></div>
+          </div>
+          <div class="stat-row">
+            <div class="stat-meta"><span class="stat-name">CYBER_FOCUS</span><span class="stat-state">89% [Deep Work]</span></div>
+            <div class="stat-bar"><div class="stat-fill" style="width: 89%;"></div></div>
+          </div>
+          <div class="stat-row">
+            <div class="stat-meta"><span class="stat-name">VIBE_SYNC</span><span class="stat-state">95% [Night]</span></div>
+            <div class="stat-bar"><div class="stat-fill" style="width: 95%;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="tab-projects">
+        <div class="proj-card">
+          <div class="proj-header"><span class="proj-title">GubOS</span><span class="proj-tag">Arch ISO</span></div>
+          <div class="proj-desc">Custom Arch Linux distro đóng gói bằng mkarchiso &amp; Calamares, KDE Plasma / Hyprland &amp; hardening.</div>
+        </div>
+        <div class="proj-card">
+          <div class="proj-header"><span class="proj-title">gub-bot</span><span class="proj-tag">Python</span></div>
+          <div class="proj-desc">Bot Discord quản lý slash commands, kinh tế và cơ sở dữ liệu bất đồng bộ.</div>
+        </div>
+        <div class="proj-card">
+          <div class="proj-header"><span class="proj-title">my-cli-agent</span><span class="proj-tag">CLI / AI</span></div>
+          <div class="proj-desc">Trợ lý dòng lệnh hỗ trợ script, quản trị Linux và thao tác nhanh qua API.</div>
+        </div>
+        <div class="proj-card">
+          <div class="proj-header"><span class="proj-title">Root_clan</span><span class="proj-tag">Elo / Bot</span></div>
+          <div class="proj-desc">Hệ thống quản lý clan &amp; xếp hạng Elo matchmaking cho cộng đồng ROOT.</div>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="tab-history">
+        <div class="box">
+          <div class="log-item"><span class="log-hash">* 9f4e2a1</span> <span class="log-date">[2026-12]</span><span class="log-msg">Bản bio terminal đen trắng + split desktop UI</span></div>
+          <div class="log-item"><span class="log-hash">* 7c1b8d4</span> <span class="log-date">[2026-11]</span><span class="log-msg">Dựng ISO GubOS với mkarchiso, Calamares &amp; Hyprland</span></div>
+          <div class="log-item"><span class="log-hash">* 5a09e3f</span> <span class="log-date">[2026-10]</span><span class="log-msg">Hoàn thiện Elo ranking &amp; slash commands cho Root_clan</span></div>
+          <div class="log-item"><span class="log-hash">* 3d82c10</span> <span class="log-date">[2026-09]</span><span class="log-msg">Chuyển sang bare-metal Arch Linux + Wayland</span></div>
+          <div class="log-item"><span class="log-hash">* 1e40b77</span> <span class="log-date">[2024-2026]</span><span class="log-msg">Học Linux CLI, Python &amp; CyberSec labs</span></div>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="tab-cli">
+        <div class="cli-output" id="cli-out">GUB Shell — gõ 'help' hoặc bấm nút lệnh.</div>
+        <div class="cli-chips">
+          <button class="chip" onclick="runCmd('help')">help</button>
+          <button class="chip" onclick="runCmd('tree')">tree</button>
+          <button class="chip" onclick="runCmd('/etc/os-release')">os-release</button>
+          <button class="chip" onclick="runCmd('fortune')">fortune</button>
+          <button class="chip" onclick="runCmd('sudo apt install gub')">apt install gub</button>
+          <button class="chip" onclick="runCmd('clear')">clear</button>
+        </div>
+        <div class="cli-input-row">
+          <span class="z-arrow">❯</span>
+          <input type="text" id="cli-in" class="cli-input" placeholder="nhập lệnh..." onkeydown="if(event.key==='Enter') handleInput()" />
+        </div>
+      </div>
+
+      <div class="social-dock">
+        <a class="soc-btn" href="https://discord.gg/93wrVgGk" target="_blank"><i class="fa-brands fa-discord"></i>dc</a>
+        <a class="soc-btn" href="https://www.facebook.com/share/19e21XrTYg/" target="_blank"><i class="fa-brands fa-facebook"></i>fb</a>
+        <a class="soc-btn" href="https://www.tiktok.com/@lunyy_.gub?_r=1&_t=ZS-9Bym1zXPiZY" target="_blank"><i class="fa-brands fa-tiktok"></i>tt</a>
+        <a class="soc-btn" href="https://www.roblox.com/share?code=ec265bcaf6e8dc4aa42b7c685daa7f42&type=Profile&source=ProfileShare&stamp=1796491439614" target="_blank"><i class="fa-solid fa-gamepad"></i>rblx</a>
+      </div>
+
+      <div class="player-box">
+        <div class="player-top">
+          <div class="vinyl" id="vinyl" onclick="togglePlayerDrawer()" title="Bấm vào đĩa để mở/ẩn điều khiển">
+            <img class="vinyl-art" id="vinyl-art" alt="cover" />
+            <span class="vinyl-pin"></span>
+          </div>
+          <div class="track-info" onclick="togglePlayerDrawer()">
+            <div class="track-title" id="track-title">Palace (Slowed + Reverb)</div>
+            <div class="track-artist" id="track-artist">ADTurnUp • Paused</div>
+            <div class="track-hint" id="drawer-hint">[ bấm vào đĩa để mở/ẩn điều khiển ]</div>
+          </div>
+        </div>
+
+        <div class="player-drawer" id="player-drawer">
+          <div class="ctrl-bar">
+            <button class="p-btn" onclick="prevTrack()"><i class="bi bi-skip-start-fill"></i></button>
+            <button class="p-btn" onclick="seekOffset(-10)">-10s</button>
+            <button class="p-btn" onclick="togglePlayPause()" id="play-pause-btn"><i class="bi bi-play-fill"></i> Phát</button>
+            <button class="p-btn" onclick="seekOffset(10)">+10s</button>
+            <button class="p-btn" onclick="nextTrack()"><i class="bi bi-skip-end-fill"></i></button>
+          </div>
+          <div class="progress-wrap">
+            <span id="time-cur">0:00</span>
+            <input type="range" id="seek-slider" min="0" max="100" value="0" oninput="manualSeek(this.value)" />
+            <span id="time-dur">0:00</span>
+          </div>
+          <div class="playlist-list" id="playlist-ui"></div>
+        </div>
+      </div>
+
+      <div class="lyric-box">
+        <div class="lyric-hdr"><span>LYRICS</span><span id="lyric-track-tag">palace</span></div>
+        <div class="lyric-line active" id="lyric-0">...</div>
+        <div class="lyric-line" id="lyric-1">...</div>
+        <div class="lyric-line" id="lyric-2">...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const IMG_EXTS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+    function resolveSmartImage(imgEl, baseName, fallbackUrl) {
+      let idx = 0;
+      function tryNext() {
+        if (idx >= IMG_EXTS.length) {
+          if (fallbackUrl) { imgEl.onerror = null; imgEl.src = fallbackUrl; imgEl.style.display = ''; }
+          else { imgEl.style.display = 'none'; }
+          return;
+        }
+        const cand = `./${baseName}.${IMG_EXTS[idx++]}`;
+        imgEl.onload = () => { imgEl.style.display = ''; };
+        imgEl.onerror = tryNext;
+        imgEl.src = cand;
+      }
+      tryNext();
+    }
+    resolveSmartImage(document.getElementById('av-decor'), 'avatar-decor', null);
+
+    const bootLines = [
+      '<span class="boot-ok">[ OK ]</span> Booting gub@arch monochrome...',
+      '<span class="boot-ok">[ OK ]</span> Loading /home/gubb/Projects...',
+      '<span class="boot-ok">[ OK ]</span> Audio &amp; Lanyard ready.'
+    ];
+    let bIdx = 0;
+    const bootLogEl = document.getElementById('boot-log');
+    const bootTimer = setInterval(() => {
+      if (bIdx < bootLines.length) bootLogEl.innerHTML += bootLines[bIdx++] + '<br/>';
+      else clearInterval(bootTimer);
+    }, 240);
+
+    function launchTerminal() {
+      clearInterval(bootTimer);
+      document.getElementById('boot-screen').classList.add('hidden');
+      audio.play().then(updatePlayerUI).catch(() => {});
+    }
+
+    function switchTab(tabKey, cmdText) {
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabKey));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${tabKey}`));
+      document.getElementById('prompt-dir').textContent = `~/${tabKey}`;
+      document.getElementById('prompt-cmd').textContent = cmdText;
+    }
+
+    const playlist = [
+      {
+        title: 'Palace (Slowed + Reverb)', artist: 'ADTurnUp', tag: 'palace',
+        audio: './palace.mp3', coverBase: 'palace',
+        fallbackCover: 'https://i.ytimg.com/vi/DtgH5xZPg1o/hqdefault.jpg',
+        lines: [
+          'Slowed echoes inside a quiet room at midnight',
+          'Let the reverb drift past every heavy thought',
+          'Still breathing steady in the dark'
+        ]
+      },
+      {
+        title: 'worry', artist: 'worry', tag: 'worry',
+        audio: './worry.mp3', coverBase: 'worry',
+        fallbackCover: 'https://i.ytimg.com/vi/5qap5aO4i9A/hqdefault.jpg',
+        lines: [
+          'Why do we worry over things that never even happen',
+          'Mind racing through the static while the screen glows',
+          'Take a breath, let the noise fade out'
+        ]
+      },
+      {
+        title: 'Earrings', artist: 'Malcolm Todd', tag: 'earrings',
+        audio: './earrings.mp3', coverBase: 'earrings',
+        fallbackCover: 'https://i.ytimg.com/vi/jfKfPfyJRdk/hqdefault.jpg',
+        lines: [
+          'Soft melodies catching every little detail',
+          'Simple moments that stay stuck in your head',
+          'Easy rhythm for late-night thoughts'
+        ]
+      },
+      {
+        title: 'Ice', artist: 'ZERTAL', tag: 'ice',
+        audio: './ice.mp3', coverBase: 'ice',
+        fallbackCover: 'https://i.ytimg.com/vi/rUxyKA_-grg/hqdefault.jpg',
+        lines: [
+          'Cold calm cutting straight through the rush',
+          'Sharp focus when everything else goes quiet',
+          'Locked in until the clock turns over'
+        ]
+      }
+    ];
+
+    let curTrack = 0, activeLyricIdx = 0;
+    const audio = document.getElementById('audio-player');
+    const vinyl = document.getElementById('vinyl');
+    const vinylArt = document.getElementById('vinyl-art');
+    const drawer = document.getElementById('player-drawer');
+    const playPauseBtn = document.getElementById('play-pause-btn');
+    const seekSlider = document.getElementById('seek-slider');
+    audio.volume = 0.55;
+
+    function renderLyricBox(idx) {
+      const track = playlist[curTrack];
+      document.getElementById('lyric-track-tag').textContent = track.tag;
+      for (let k = 0; k < 3; k++) {
+        const el = document.getElementById(`lyric-${k}`);
+        el.textContent = track.lines[k] || '';
+        el.classList.toggle('active', k === idx);
+      }
+    }
+
+    function renderPlaylist() {
+      document.getElementById('playlist-ui').innerHTML = playlist.map((item, i) => `
+        <button class="pl-item ${i === curTrack ? 'active' : ''}" onclick="loadTrack(${i}, true)">${i + 1}. ${item.title}</button>
+      `).join('');
+    }
+
+    function loadTrack(idx, autoPlay) {
+      curTrack = (idx + playlist.length) % playlist.length;
+      activeLyricIdx = 0;
+      const t = playlist[curTrack];
+      audio.src = t.audio;
+      document.getElementById('track-title').textContent = t.title;
+      resolveSmartImage(vinylArt, t.coverBase, t.fallbackCover);
+      renderLyricBox(0);
+      renderPlaylist();
+      updatePlayerUI();
+      if (autoPlay) audio.play().then(updatePlayerUI).catch(() => {});
+    }
+
+    function nextTrack() { loadTrack(curTrack + 1, true); }
+    function prevTrack() { loadTrack(curTrack - 1, true); }
+
+    function togglePlayerDrawer() {
+      drawer.classList.toggle('open');
+      document.getElementById('drawer-hint').textContent = drawer.classList.contains('open')
+        ? '[ bấm lại vào đĩa để ẩn điều khiển ]'
+        : '[ bấm vào đĩa để mở/ẩn điều khiển ]';
+    }
+
+    function updatePlayerUI() {
+      const playing = !audio.paused;
+      const t = playlist[curTrack];
+      vinyl.classList.toggle('spin', playing);
+      document.getElementById('track-artist').textContent = `${t.artist} • ${playing ? 'Playing' : 'Paused'}`;
+      playPauseBtn.innerHTML = playing ? '<i class="bi bi-pause-fill"></i> Dừng' : '<i class="bi bi-play-fill"></i> Phát';
+    }
+
+    function togglePlayPause() {
+      if (audio.paused) audio.play().then(updatePlayerUI).catch(() => {});
+      else { audio.pause(); updatePlayerUI(); }
+    }
+
+    function seekOffset(sec) {
+      if (!isFinite(audio.duration)) return;
+      audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + sec));
+    }
+
+    function manualSeek(val) {
+      if (!isFinite(audio.duration)) return;
+      audio.currentTime = (val / 100) * audio.duration;
+    }
+
+    function fmtSec(s) {
+      if (!isFinite(s) || s < 0) return '0:00';
+      const m = Math.floor(s / 60), r = Math.floor(s % 60);
+      return `${m}:${r < 10 ? '0' : ''}${r}`;
+    }
+
+    audio.addEventListener('loadedmetadata', () => { document.getElementById('time-dur').textContent = fmtSec(audio.duration); });
+    audio.addEventListener('timeupdate', () => {
+      document.getElementById('time-cur').textContent = fmtSec(audio.currentTime);
+      if (isFinite(audio.duration) && audio.duration > 0) {
+        const ratio = audio.currentTime / audio.duration;
+        seekSlider.value = Math.floor(ratio * 100);
+        const nextLine = ratio < 0.34 ? 0 : (ratio < 0.67 ? 1 : 2);
+        if (nextLine !== activeLyricIdx) { activeLyricIdx = nextLine; renderLyricBox(activeLyricIdx); }
+      }
+    });
+    audio.addEventListener('ended', nextTrack);
+    audio.addEventListener('play', updatePlayerUI);
+    audio.addEventListener('pause', updatePlayerUI);
+    loadTrack(0, false);
+
+    const quotes = ['"Everything is a file."', '"I use Arch btw."', '"Quiet mind, sharp packets."'];
+    function runCmd(raw) {
+      const cmd = raw.trim(), out = document.getElementById('cli-out');
+      if (!cmd) return;
+      if (cmd === 'clear') { out.textContent = ''; return; }
+      let resp = '';
+      if (cmd === 'help') resp = 'Commands: help, tree, /etc/os-release, fortune, sudo apt install gub, clear';
+      else if (cmd.startsWith('tree')) resp = '/home/gubb/Projects\n├── GubOS\n├── gub-bot\n├── my-cli-agent\n└── Root_clan';
+      else if (cmd.includes('os-release')) resp = 'NAME="GubOS"\nID=gub\nBASED_ON="Arch Linux"';
+      else if (cmd === 'fortune') resp = quotes[Math.floor(Math.random() * quotes.length)];
+      else if (cmd === 'sudo apt install gub') resp = 'Package not found.\nDid you mean: pacman -S gubos ?';
+      else resp = `zsh: command not found: ${cmd}`;
+      out.textContent += `\n❯ ${cmd}\n${resp}\n`;
+      out.scrollTop = out.scrollHeight;
+    }
+    function handleInput() { const inp = document.getElementById('cli-in'); runCmd(inp.value); inp.value = ''; }
+
+    fetch('https://api.counterapi.dev/v1/gubby01-github-io/visits/up')
+      .then(r => r.json()).then(d => { document.getElementById('views').textContent = d.count || 1; })
+      .catch(() => { document.getElementById('views').textContent = '1'; });
+
+    const DISCORD_ID = '1506249037853102121';
+    async function syncDiscord() {
+      try {
+        const r = await fetch(`https://api.lanyard.rest/v1/users/${DISCORD_ID}`);
+        const { data } = await r.json();
+        const dotMap = { online: '#ffffff', idle: '#a1a1aa', dnd: '#71717a', offline: '#3f3f46' };
+        document.getElementById('discord-dot').style.background = dotMap[data.discord_status] || '#52525b';
+        if (data.discord_user && data.discord_user.avatar) {
+          document.getElementById('discord-av').src = `https://cdn.discordapp.com/avatars/${DISCORD_ID}/${data.discord_user.avatar}.png?size=256`;
+        }
+      } catch (e) {}
+    }
+    syncDiscord();
+    setInterval(syncDiscord, 15000);
+  </script>
+</body>
+</html>
